@@ -529,4 +529,208 @@ The experiment compares different batch sizes.
 
 ## 10.1 Batch Size Configuration
 
-| Batch Size | Training Mode
+| Batch Size | Training Mode |
+|---|---|
+| 32 | FP32 and AMP |
+| 64 | FP32 and AMP |
+| 128 | FP32 and AMP |
+| 256 | FP32 and AMP |
+
+## 10.2 Source Code
+
+The source code is available in:
+
+```text
+step4_batch_sweep.py
+lab_common.py
+```
+
+The program:
+
+1. Selects different batch sizes.
+2. Performs FP32 training.
+3. Performs AMP training.
+4. Measures training time.
+5. Measures peak GPU memory.
+6. Calculates test accuracy.
+7. Saves results in CSV format.
+
+## 10.3 Execution
+
+```bash
+python3 step4_batch_sweep.py
+```
+
+The results are stored in:
+
+```text
+results.csv
+```
+
+---
+
+# 11. Results
+
+The experiment compares FP32 and AMP training.
+
+The following metrics are recorded:
+
+| Metric | Description |
+|---|---|
+| Training Time | Time required to train the model |
+| GPU Memory | Peak GPU memory allocated |
+| Accuracy | Percentage of correctly classified test images |
+| Batch Size | Number of images processed per batch |
+
+## 11.1 Results Table
+
+**Actual values will be filled after running the experiment.**
+
+| Training Mode | Batch Size | Training Time | GPU Memory | Accuracy |
+|---|---:|---:|---:|---:|
+| FP32 | 128 | Pending | Pending | Pending |
+| AMP | 128 | Pending | Pending | Pending |
+
+## 11.2 Batch Size Results
+
+| Batch Size | FP32 Time | AMP Time | FP32 Memory | AMP Memory |
+|---|---|---|---|---|
+| 32 | Pending | Pending | Pending | Pending |
+| 64 | Pending | Pending | Pending | Pending |
+| 128 | Pending | Pending | Pending | Pending |
+| 256 | Pending | Pending | Pending | Pending |
+
+---
+
+# 12. Performance Analysis
+
+## 12.1 Training Time Comparison
+
+Training time measures the total time required to train the model.
+
+A lower training time indicates faster execution.
+
+## 12.2 GPU Memory Comparison
+
+GPU memory consumption indicates the amount of GPU memory required during training.
+
+Mixed precision can reduce memory consumption by using lower-precision representations for suitable operations.
+
+## 12.3 Accuracy Comparison
+
+Accuracy measures the percentage of correctly classified images.
+
+Formula:
+
+```text
+Accuracy = (Correct Predictions / Total Predictions) × 100
+```
+
+## 12.4 Performance Graphs
+
+The comparison program is available in:
+
+```text
+step5_compare.py
+```
+
+Execute:
+
+```bash
+python3 step5_compare.py
+```
+
+The program generates:
+
+```text
+training_time.png
+gpu_memory.png
+accuracy.png
+```
+
+These graphs compare the performance of FP32 and AMP for different batch sizes.
+
+## 12.5 Observations
+
+The following observations will be recorded after execution:
+
+1. Difference in FP32 and AMP training time.
+2. Difference in GPU memory consumption.
+3. Difference in model accuracy.
+4. Effect of increasing batch size.
+5. Overall performance of mixed precision training.
+
+---
+
+# 13. Troubleshooting
+
+| Problem | Solution |
+|---|---|
+| Python not found | Install Python 3 |
+| pip not found | Install python3-pip |
+| PyTorch import error | Install requirements |
+| CUDA unavailable | Verify NVIDIA driver and WSL GPU support |
+| GPU not detected | Check GPU visibility from Windows and WSL |
+| Out of memory | Reduce batch size |
+| Dataset download fails | Check internet connection |
+| Matplotlib error | Install matplotlib |
+| Pandas error | Install pandas |
+| CUDA training error | Verify PyTorch CUDA compatibility |
+
+---
+
+# 14. Conclusion
+
+This experiment demonstrates Mixed Precision Model Training using PyTorch and Automatic Mixed Precision.
+
+A CNN model is trained using the CIFAR-10 dataset with two approaches:
+
+- Full Precision (FP32)
+- Automatic Mixed Precision (AMP)
+
+The experiment evaluates training time, GPU memory usage and model accuracy.
+
+Different batch sizes are also compared to understand their effect on training performance.
+
+The experiment demonstrates how mixed precision can improve computational efficiency and reduce memory requirements while maintaining model accuracy on compatible hardware.
+
+---
+
+# 15. Author
+
+**Krupa Akki**
+
+B.E. Computer Science and Engineering (Artificial Intelligence)
+
+K.L.E. Technological University, Hubli
+
+---
+
+# Repository Structure
+
+```text
+PGC-Experiment-8-Mixed Precision Model Training/
+│
+├── README.md
+├── requirements.txt
+├── .gitignore
+│
+├── step0_check.py
+├── lab_common.py
+├── step2_fp32.py
+├── step3_see_autocast.py
+├── step3_amp.py
+├── step4_batch_sweep.py
+├── step5_compare.py
+│
+├── results.csv              (Generated after execution)
+├── training_time.png        (Generated after execution)
+├── gpu_memory.png           (Generated after execution)
+├── accuracy.png             (Generated after execution)
+│
+└── data/                    (Downloaded CIFAR-10 dataset)
+```
+
+---
+
+**Note:** Source code has been prepared, but training results, CSV data and graphs must be generated by executing the experiment. No measured results are claimed in this documentation.
