@@ -1,0 +1,42 @@
+services:
+  edge1:
+    build: ./worker
+    environment: {NODE_NAME: edge1, TIER: edge, CPU_LIMIT: "0.5", SPEED: "5.0", NET_DELAY_MS: "5", POWER_W: "18", COST_RATE: "0.00002"}
+    cpus: 0.5
+  edge2:
+    build: ./worker
+    environment: {NODE_NAME: edge2, TIER: edge, CPU_LIMIT: "0.5", SPEED: "5.0", NET_DELAY_MS: "5", POWER_W: "18", COST_RATE: "0.00002"}
+    cpus: 0.5
+  fog1:
+    build: ./worker
+    environment: {NODE_NAME: fog1, TIER: fog, CPU_LIMIT: "1.0", SPEED: "9.0", NET_DELAY_MS: "20", POWER_W: "35", COST_RATE: "0.00004"}
+    cpus: 1.0
+  cloud1:
+    build: ./worker
+    environment: {NODE_NAME: cloud1, TIER: cloud, CPU_LIMIT: "1.5", SPEED: "15.0", NET_DELAY_MS: "100", POWER_W: "65", COST_RATE: "0.00008"}
+    cpus: 1.5
+  cloud2:
+    build: ./worker
+    environment: {NODE_NAME: cloud2, TIER: cloud, CPU_LIMIT: "1.5", SPEED: "15.0", NET_DELAY_MS: "100", POWER_W: "65", COST_RATE: "0.00008"}
+    cpus: 1.5
+
+  scheduler:
+    build: ./scheduler
+    environment:
+      EDGE1_URL: http://edge1:8001
+      EDGE2_URL: http://edge2:8001
+      FOG1_URL: http://fog1:8001
+      CLOUD1_URL: http://cloud1:8001
+      CLOUD2_URL: http://cloud2:8001
+      DATA_DIR: /app/data
+      MAX_CACHED_READINGS: "50000"
+    volumes:
+      - ./data:/app/data
+    ports: ["8000:8000"]
+    depends_on: [edge1, edge2, fog1, cloud1, cloud2]
+
+  dashboard:
+    build: ./dashboard
+    environment: {API_URL: http://scheduler:8000}
+    ports: ["8501:8501"]
+    depends_on: [scheduler]
