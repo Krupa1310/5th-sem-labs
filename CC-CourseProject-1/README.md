@@ -1,179 +1,208 @@
 # WARP-LEVEL CUDA REDUCTIONS FOR SOFTMAX AND LAYERNORM
 
-## LAB EVALUATION EXPERIMENT
+# LAB EVALUATION EXPERIMENT
 
-### Implementation and Performance Analysis of Shared-Memory and Warp-Level CUDA Reductions
+## Implementation and Performance Analysis of Shared-Memory and Warp-Level CUDA Reductions
 
 **Application Domain:** GPU Computing and Deep Learning  
 **Technology:** C++, CUDA C++, NVIDIA CUDA, Python, Matplotlib  
-**GPU:** NVIDIA GeForce RTX 5060 Ti  
-**Compute Capability:** 12.0
+**Experiment:** Warp-Level CUDA Reductions for Softmax and LayerNorm
 
 ---
 
-## 1. Project Overview
+## 📑 Table of Contents
 
-This project focuses on implementing and comparing two GPU reduction approaches for the Softmax and LayerNorm operations:
+1. [Aim](#-aim)
+2. [Problem Statement](#-problem-statement)
+3. [Project Objectives](#-project-objectives)
+4. [Technologies and Configuration](#-technologies-and-configuration)
+5. [Architecture](#-architecture)
+6. [Project Structure](#-project-structure)
+7. [Checkpoint 1 – Study Softmax and LayerNorm](#-checkpoint-1--study-softmax-and-layernorm)
+8. [Checkpoint 2 – Shared-Memory CUDA Implementation](#-checkpoint-2--shared-memory-cuda-implementation)
+9. [Checkpoint 3 – Warp-Level CUDA Implementation](#-checkpoint-3--warp-level-cuda-implementation)
+10. [Checkpoint 4 – CPU Reference and Accuracy Validation](#-checkpoint-4--cpu-reference-and-accuracy-validation)
+11. [Checkpoint 5 – Performance Benchmarking](#-checkpoint-5--performance-benchmarking)
+12. [Literature Survey](#-literature-survey)
+13. [How the Literature Connects to Our Project](#-how-the-literature-connects-to-our-project)
+14. [Execution](#-execution)
+15. [Experimental Configuration](#-experimental-configuration)
+16. [Performance Observation Table](#-performance-observation-table)
+17. [Performance Graphs](#-performance-graphs)
+18. [Results and Analysis](#-results-and-analysis)
+19. [Demonstration Evidence](#-demonstration-evidence)
+20. [Final Workflow](#-final-workflow)
+21. [Conclusion](#-conclusion)
+22. [References](#-references)
+23. [Authors](#-authors)
 
-1. Shared-Memory Block-Level Reduction
-2. Warp-Level Reduction using CUDA Shuffle Instructions
+---
 
-Softmax and LayerNorm are important operations used in deep learning and Transformer architectures. Their performance directly affects the computational efficiency of neural networks.
+# 🎯 Aim
 
-Traditional shared-memory reductions require synchronization between threads and shared-memory access. Warp-level reductions use CUDA shuffle instructions to exchange values directly between threads within a warp, reducing shared-memory usage and synchronization overhead.
+To implement and compare shared-memory block reductions and warp-level shuffle reductions for Softmax and LayerNorm operations using CUDA, evaluate their execution time across different matrix sizes, validate numerical accuracy against CPU reference implementations, and analyze GPU performance.
 
-This project implements both approaches and evaluates their performance across different matrix sizes.
+---
 
-## 2. Problem Statement
+# Problem Statement
 
-Softmax and LayerNorm are computationally important operations in deep learning models. Their reduction operations involve calculating values such as maximum, sum, mean, and variance.
+Softmax and Layer Normalization are important operations used in deep learning and Transformer-based models. These operations involve reduction computations such as finding maximum values, calculating sums, and computing mean and variance.
 
-Traditional shared-memory reduction techniques require shared-memory allocation and thread synchronization, which can introduce additional overhead.
+On GPUs, the performance of these operations can be affected by memory access, thread communication, and synchronization overhead. Shared-memory-based reductions and warp-level shuffle operations provide different approaches to performing these computations.
 
-The objective of this project is to implement optimized warp-level reductions using CUDA shuffle instructions and compare their execution time and numerical accuracy against conventional shared-memory reduction implementations.
+Although existing research has explored efficient normalization algorithms, memory optimization, and hardware acceleration, a focused comparison of shared-memory and warp-level reduction techniques for both Softmax and LayerNorm across different input sizes is still needed within our project scope.
 
-## 3. Objectives
+Therefore, this project aims to implement and compare shared-memory-based and warp-level CUDA reduction techniques for Softmax and LayerNorm. Their execution time and numerical accuracy are evaluated across different matrix dimensions to understand their performance benefits and limitations.
 
-- Implement Softmax using shared-memory reduction.
-- Implement Softmax using warp-level reduction.
-- Implement LayerNorm using shared-memory reduction.
-- Implement LayerNorm using warp-level reduction.
-- Use CUDA shuffle instructions such as `__shfl_down_sync`.
-- Compare execution time across different matrix dimensions.
-- Validate GPU results against CPU reference implementations.
-- Analyze performance improvements and numerical accuracy.
-- Generate performance graphs for experimental comparison.
+---
 
-## 4. Technologies and Tools Used
+# Project Objectives
 
-| Technology | Purpose |
+The main objectives of this project are:
+
+1. To study the working principles of Softmax and Layer Normalization.
+2. To understand shared-memory and warp-level reduction techniques in CUDA.
+3. To implement basic shared-memory reduction kernels for Softmax and LayerNorm.
+4. To implement warp-level reduction kernels using CUDA shuffle instructions.
+5. To compare execution time across different input matrix sizes.
+6. To validate GPU outputs against CPU reference implementations.
+7. To analyze numerical accuracy and identify which technique performs better for different workloads.
+
+---
+
+# Technologies and Configuration
+
+| Component | Technology / Configuration |
 |---|---|
-| C++ | Core implementation |
-| CUDA C++ | GPU kernel development |
-| NVIDIA CUDA Toolkit | GPU programming environment |
-| NVCC | CUDA compiler |
-| Visual Studio Build Tools | C++ compilation |
-| Python | Performance analysis |
-| Matplotlib | Graph generation |
-| CSV | Benchmark result storage |
-
-## 5. Hardware Configuration
-
-| Component | Specification |
-|---|---|
+| Programming Language | C++ and CUDA C++ |
+| GPU Programming | NVIDIA CUDA |
+| Compiler | NVCC |
+| Development Environment | Visual Studio Build Tools |
+| Analysis Language | Python |
+| Visualization | Matplotlib |
 | GPU | NVIDIA GeForce RTX 5060 Ti |
 | Compute Capability | 12.0 |
-| Programming Platform | NVIDIA CUDA |
-| Compiler | NVCC |
-| Operating Environment | Windows with PowerShell |
+| Reduction Technique 1 | Shared-Memory Reduction |
+| Reduction Technique 2 | Warp-Level Shuffle Reduction |
+| CUDA Instruction | `__shfl_down_sync` |
+| Operations | Softmax and LayerNorm |
+| Matrix Sizes | 1024×256, 2048×1024, 4096×4096 |
+| Benchmark Repetitions | 5 per matrix size |
+| Total Benchmark Runs | 15 |
 
-## 6. Algorithms Implemented
+---
 
-### 6.1 Softmax Using Shared-Memory Reduction
+# Architecture
 
-Softmax converts input values into normalized probabilities.
+The project consists of CPU reference implementations and four GPU kernel implementations.
 
-The mathematical representation is:
+The GPU implementations are divided into two reduction approaches for each operation.
+
+```text
+                   INPUT MATRIX
+                        |
+                 +-------------+
+                 |   CPU / GPU |
+                 +-------------+
+                        |
+            +-----------+-----------+
+            |                       |
+            v                       v
+      +-----------+           +-----------+
+      |  SOFTMAX  |           | LAYERNORM |
+      +-----------+           +-----------+
+            |                       |
+      +-----+-----+           +-----+-----+
+      |           |           |           |
+      v           v           v           v
+   Shared      Warp       Shared      Warp
+   Memory      Level      Memory      Level
+   Reduction   Shuffle    Reduction   Shuffle
+      |           |           |           |
+      +-----------+-----------+-----------+
+                        |
+                        v
+                GPU OUTPUT RESULTS
+                        |
+                        v
+               CPU REFERENCE CHECK
+                        |
+                        v
+                ACCURACY VALIDATION
+                        |
+                        v
+                PERFORMANCE ANALYSIS
+                        |
+                        v
+                RESULTS AND GRAPHS
+```
+
+## Implementation Responsibilities
+
+### 1. Softmax
+
+Softmax converts input values into normalized probability values.
+
+The mathematical expression is:
 
 \[
 Softmax(x_i)=\frac{e^{x_i}}{\sum_j e^{x_j}}
 \]
 
-The shared-memory implementation performs the reduction operations using shared memory and thread synchronization.
+For numerical stability, the maximum input value is subtracted before exponentiation:
 
-Main operations:
+\[
+Softmax(x_i)=
+\frac{e^{x_i-\max(x)}}
+{\sum_j e^{x_j-\max(x)}}
+\]
 
-- Find the maximum value in each row.
-- Subtract the maximum for numerical stability.
-- Calculate exponential values.
-- Compute the sum using shared-memory reduction.
-- Normalize each element using the calculated sum.
+The implementation involves:
 
-### 6.2 Softmax Using Warp-Level Reduction
+- Finding the maximum value in each row.
+- Calculating exponentials.
+- Computing the row-wise sum.
+- Normalizing the exponential values.
 
-The warp-level implementation uses CUDA shuffle instructions to exchange values between threads within a warp.
+### 2. LayerNorm
 
-The instruction `__shfl_down_sync` is used to perform reduction operations without relying entirely on shared memory.
+Layer Normalization normalizes values using the mean and variance of each input row.
 
-Main operations:
-
-- Calculate the maximum value using warp-level reduction.
-- Apply numerical stabilization.
-- Calculate exponential values.
-- Perform sum reduction using warp shuffle operations.
-- Normalize the output values.
-
-### 6.3 LayerNorm Using Shared-Memory Reduction
-
-Layer Normalization normalizes input values using their mean and variance.
-
-The mathematical representation is:
+Mean:
 
 \[
 \mu=\frac{1}{N}\sum_{i=1}^{N}x_i
 \]
 
+Variance:
+
 \[
 \sigma^2=\frac{1}{N}\sum_{i=1}^{N}(x_i-\mu)^2
 \]
+
+Normalized output:
 
 \[
 y_i=\frac{x_i-\mu}{\sqrt{\sigma^2+\epsilon}}
 \]
 
-The shared-memory implementation calculates the mean and variance using shared-memory reduction and synchronization.
+The implementation involves:
 
-### 6.4 LayerNorm Using Warp-Level Reduction
+- Computing the row-wise mean.
+- Computing the row-wise variance.
+- Calculating the normalization factor.
+- Producing normalized output values.
 
-The warp-level LayerNorm implementation uses CUDA shuffle instructions to perform reduction operations efficiently.
+---
 
-Main operations:
-
-- Calculate the sum of input values.
-- Compute the mean.
-- Calculate squared differences from the mean.
-- Compute variance.
-- Normalize the input values using the calculated mean and variance.
-
-## 7. Implementation Approach
-
-The project follows these major stages:
-
-1. Input matrix generation.
-2. CPU reference implementation.
-3. Shared-memory CUDA kernel implementation.
-4. Warp-level CUDA kernel implementation.
-5. GPU kernel execution.
-6. Numerical accuracy validation.
-7. Performance measurement.
-8. CSV result generation.
-9. Performance graph generation.
-10. Comparative analysis.
-
-## 8. Experimental Configuration
-
-The implementations were tested using three different matrix sizes.
-
-| Experiment | Matrix Size |
-|---|---|
-| Experiment 1 | 1024 × 256 |
-| Experiment 2 | 2048 × 1024 |
-| Experiment 3 | 4096 × 4096 |
-
-Each configuration was executed five times.
-
-**Total benchmark executions: 15**
-
-The average execution time was calculated for both shared-memory and warp-level implementations.
-
-## 9. Project Structure
+# Project Structure
 
 ```text
 CC-CourseProject-1/
 │
-├── README.md
+├── Literature-Review/
 │
-├── screenshots/
+├── Screenshots/
 │   ├── 01_Results_1024x256.png
 │   ├── 02_Results_2048x1024.png
 │   ├── 03_Results_4096x4096.png
@@ -196,360 +225,611 @@ CC-CourseProject-1/
 │   ├── 20_CLI_Output_100x256.png
 │   └── 21_CLI_Output_100x150.png
 │
+├── report/
 ├── results/
-│   └── performance.csv
-│
-├── CUDA source files
-├── Python analysis files
-└── run.ps1
+├── src/
+├── README.md
+├── build.ps1
+├── generate_graphs.py
+├── run.ps1
+├── run_backup.ps1
+└── run_evidence.ps1
 ```
 
-*Note: The tree illustrates the README and evidence organization. Keep your actual source filenames and folders unchanged.*
+*The structure above follows the repository layout shown for CC-CourseProject-1.*
 
-## 10. Execution Instructions
+---
 
-### Step 1: Open the Project
+# Checkpoint 1 – Study Softmax and LayerNorm
 
-Open the project folder in Visual Studio Code or PowerShell.
+The first checkpoint focuses on understanding the mathematical operations and their importance in deep learning.
 
-### Step 2: Verify CUDA Environment
+### Softmax
 
-Ensure that the NVIDIA CUDA Toolkit and NVCC compiler are available.
+Softmax transforms a vector of values into normalized probabilities.
 
-Check the compiler:
+The output values lie between 0 and 1, and their sum for each row is approximately equal to 1.
 
-```powershell
-nvcc --version
+### LayerNorm
+
+LayerNorm normalizes input values using row-wise mean and variance.
+
+It helps maintain stable activation distributions during neural network training.
+
+### Reduction Operations
+
+| Operation | Reduction |
+|---|---|
+| Softmax | Maximum |
+| Softmax | Sum of exponentials |
+| LayerNorm | Mean |
+| LayerNorm | Variance |
+
+These reductions form the foundation of the CUDA implementations.
+
+---
+
+# Checkpoint 2 – Shared-Memory CUDA Implementation
+
+The second checkpoint implements basic CUDA reductions using shared memory.
+
+Shared memory is a fast memory space available within a CUDA thread block. It allows threads in the same block to exchange intermediate results.
+
+### Softmax Basic
+
+The shared-memory Softmax implementation performs:
+
+1. Loading input values.
+2. Computing the maximum value.
+3. Storing intermediate values in shared memory.
+4. Performing reduction operations.
+5. Computing exponential values.
+6. Calculating the sum.
+7. Normalizing the output.
+
+### LayerNorm Basic
+
+The shared-memory LayerNorm implementation performs:
+
+1. Loading input values.
+2. Computing the mean.
+3. Storing intermediate values in shared memory.
+4. Computing variance.
+5. Calculating the normalization factor.
+6. Producing normalized output.
+
+The basic implementations serve as the baseline for performance comparison.
+
+---
+
+# Checkpoint 3 – Warp-Level CUDA Implementation
+
+The third checkpoint implements warp-level reductions using CUDA shuffle instructions.
+
+Warp-level shuffle operations allow threads within a warp to exchange register values directly.
+
+The project uses:
+
+```cpp
+__shfl_down_sync()
 ```
 
-### Step 3: Execute the Project
+### Softmax Warp-Level Implementation
 
-Run the PowerShell script from the project directory:
+The warp-level Softmax implementation performs:
 
-```powershell
-powershell -ExecutionPolicy Bypass -File .\run.ps1
+1. Loading input values.
+2. Computing the maximum using warp-level reduction.
+3. Calculating exponential values.
+4. Computing the sum using warp-level reduction.
+5. Normalizing the output.
+
+### LayerNorm Warp-Level Implementation
+
+The warp-level LayerNorm implementation performs:
+
+1. Loading input values.
+2. Computing the mean using warp-level reduction.
+3. Calculating squared differences.
+4. Computing variance using warp-level reduction.
+5. Producing normalized output.
+
+The objective is to reduce communication overhead and improve execution efficiency where the workload benefits from warp-level operations.
+
+---
+
+# Checkpoint 4 – CPU Reference and Accuracy Validation
+
+CPU implementations are used as reference implementations for Softmax and LayerNorm.
+
+The outputs produced by the CUDA kernels are compared with the CPU reference outputs.
+
+### Validation Metrics
+
+| Metric | Purpose |
+|---|---|
+| Maximum Output Error | Measures the largest difference between GPU and CPU outputs |
+| Softmax Row-Sum Error | Checks whether each output row sums approximately to 1 |
+| Numerical Validation | Checks GPU output against CPU reference |
+
+### Accuracy Validation Process
+
+```text
+          INPUT MATRIX
+                |
+         +------+------+
+         |             |
+         v             v
+      CPU REF        CUDA GPU
+         |             |
+         v             v
+     CPU OUTPUT     GPU OUTPUT
+         |             |
+         +------+------+
+                |
+                v
+         COMPARE OUTPUTS
+                |
+                v
+       CALCULATE MAX ERROR
+                |
+                v
+        VALIDATION CHECK
 ```
 
-### Step 4: View Benchmark Results
+The benchmark output displayed maximum output error and Softmax row-sum error as `0.000000` at six decimal places.
 
-The benchmark results are saved in:
+This indicates that the errors were below the displayed precision. It does not necessarily mean that the underlying floating-point errors were mathematically exactly zero.
+
+---
+
+# Checkpoint 5 – Performance Benchmarking
+
+The fifth checkpoint evaluates the execution performance of the shared-memory and warp-level implementations.
+
+Three different matrix sizes were tested:
+
+```text
+1024 × 256
+2048 × 1024
+4096 × 4096
+```
+
+Each configuration was executed five times.
+
+The average execution time was calculated for:
+
+- Softmax Basic
+- Softmax Warp
+- LayerNorm Basic
+- LayerNorm Warp
+
+The results were stored in:
 
 ```text
 results/performance.csv
 ```
 
-### Step 5: View Performance Graphs
-
-The Python analysis scripts generate graphs comparing shared-memory and warp-level implementations.
-
-## 11. Performance Graphs
-
-The following graphs illustrate the execution-time differences between shared-memory and warp-level reductions.
-
-### 11.1 Kernel Timings
-
-![Kernel Timings](./screenshots/14_Kernal_Timings.png)
-
-### 11.2 LayerNorm Shared-Memory vs Warp-Level Reduction
-
-![LayerNorm Comparison](./screenshots/15_LayerNorm_SharedMemory_vs_WarpLevel_Reduction.png.png)
-
-### 11.3 Reduction Performance Scaling
-
-![Reduction Performance Scaling](./screenshots/16_Reduction_Performance_Scaling.png)
-
-### 11.4 Softmax Shared-Memory vs Warp-Level Reduction
-
-![Softmax Comparison](./screenshots/17_Softmax_SharedMemory_vs_WarpLevel_Reduction.png)
-
-### 11.5 Warp Reduction Speedup
-
-![Warp Reduction Speedup](./screenshots/18_Wrap_Reduction_Speedup.png)
-
-### 11.6 Maximum Error Table
-
-![Maximum Error Table](./screenshots/19_Max_error_table.png)
+The benchmark was executed on the NVIDIA GeForce RTX 5060 Ti GPU.
 
 ---
 
-## 12. Benchmark Results
+# Literature Survey
 
-The following table presents the average execution times obtained from the experiments.
+The literature survey covers five research papers related to LayerNorm, Softmax optimization, memory-efficient GPU computation, and hardware acceleration.
 
-### 12.1 Softmax Performance
+### Paper 1 – Layer Normalization (2016)
 
-| Matrix Size | Shared-Memory (ms) | Warp-Level (ms) |
-|---|---:|---:|
-| 1024 × 256 | 0.015039 | 0.010215 |
-| 2048 × 1024 | 0.029547 | 0.020840 |
-| 4096 × 4096 | 0.349717 | 0.349584 |
+**Authors:** Jimmy Lei Ba, Jamie Ryan Kiros, Geoffrey E. Hinton
 
-### 12.2 LayerNorm Performance
+This paper introduces Layer Normalization, which computes normalization statistics across the features of an individual training example.
 
-| Matrix Size | Shared-Memory (ms) | Warp-Level (ms) |
-|---|---:|---:|
-| 1024 × 256 | 0.015567 | 0.010535 |
-| 2048 × 1024 | 0.027079 | 0.018813 |
-| 4096 × 4096 | 0.352969 | 0.353274 |
+**Contribution to the project:** Provides the mathematical foundation and working principles of LayerNorm.
 
-## 13. Results and Analysis
+### Paper 2 – Online Normalizer Calculation for Softmax (2018)
 
-### 13.1 Softmax Performance Analysis
+**Authors:** Maxim Milakov, Natalia Gimelshein
+
+This paper introduces an online method for calculating normalization statistics using running maximum and normalization values.
+
+**Contribution to the project:** Provides background on efficient Softmax calculations and parallel normalization.
+
+### Paper 3 – Hardware-Oriented Algorithms for Softmax and Layer Normalization of Large Language Models (2024)
+
+**Authors:** Wenjie Li, Dongxu Lyu, Gang Wang, Aokun Hu, Ningyi Xu, Guanghui He
+
+This research investigates hardware-oriented approaches to improving Softmax and LayerNorm operations for large language models.
+
+**Contribution to the project:** Demonstrates the importance of efficient implementations of Softmax and LayerNorm on hardware.
+
+### Paper 4 – FlashAttention: Fast and Memory-Efficient Exact Attention with IO-Awareness (2022)
+
+**Authors:** Tri Dao, Daniel Y. Fu, Stefano Ermon, Atri Rudra, Christopher Ré
+
+This paper introduces an IO-aware attention algorithm using tiling and memory-hierarchy optimization. It also uses online Softmax calculations.
+
+**Contribution to the project:** Explains the importance of memory hierarchy, tiling, and online Softmax in GPU performance.
+
+### Paper 5 – Hardware Accelerator for Approximation-Based Softmax and Layer Normalization in Transformers (2025)
+
+**Authors:** Raehyeong Kim, Dayoung Lee, Jinyeol Kim, Joungmin Park, Seung Eun Lee
+
+This paper explores hardware acceleration for Softmax and LayerNorm using approximation-based methods.
+
+**Contribution to the project:** Demonstrates hardware acceleration while considering numerical accuracy.
+
+---
+
+# How the Literature Connects to Our Project
+
+The reviewed research provides the theoretical and technical foundation for developing our CUDA-based reduction implementations.
+
+### Research → Project Development
+
+| Research Paper | Connection to Our Project |
+|---|---|
+| Layer Normalization (2016) | Provides the foundational LayerNorm operation. |
+| Online Normalizer Calculation (2018) | Establishes efficient Softmax and parallel normalization calculations. |
+| Hardware-Oriented Algorithms (2024) | Demonstrates the importance of efficient Softmax and LayerNorm hardware. |
+| FlashAttention (2022) | Shows the importance of memory hierarchy, tiling, and online Softmax in GPU performance. |
+| Hardware Accelerator (2025) | Demonstrates acceleration of both operations while considering numerical accuracy. |
+| **Our Project** | **Compares shared-memory and warp-level CUDA reductions using execution time and numerical accuracy.** |
+
+### Research Gap
+
+The reviewed papers explore normalization algorithms, memory optimization, and hardware acceleration. Our project focuses on a specific experimental comparison: shared-memory block reductions versus warp-level shuffle reductions for both Softmax and LayerNorm, using CUDA on the same GPU across multiple matrix sizes.
+
+The comparison considers both execution time and numerical accuracy.
+
+---
+
+# ⚙️ Execution
+
+## Step 1 – Navigate to Project Directory
+
+Open PowerShell and navigate to the project folder.
+
+```powershell
+cd "C:\Users\User\Downloads\Warp_Level_CUDA_Reductions_9"
+```
+
+## Step 2 – Verify CUDA Compiler
+
+```powershell
+nvcc --version
+```
+
+## Step 3 – Verify GPU
+
+```powershell
+nvidia-smi
+```
+
+## Step 4 – Compile and Run the Project
+
+Execute the benchmark script:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\run.ps1
+```
+
+The script compiles and executes the CUDA implementations and performs the benchmark runs.
+
+## Step 5 – View Performance Results
+
+After execution, the benchmark results are saved in:
+
+```text
+results/performance.csv
+```
+
+## Step 6 – Analyze the Results
+
+Use Python and Matplotlib to analyze the benchmark output and generate performance graphs.
+
+---
+
+# 📊 Experimental Configuration
+
+| Parameter | Value |
+|---|---|
+| GPU | NVIDIA GeForce RTX 5060 Ti |
+| Compute Capability | 12.0 |
+| Operations | Softmax and LayerNorm |
+| Reduction Methods | Shared Memory and Warp Shuffle |
+| Matrix Size 1 | 1024 × 256 |
+| Matrix Size 2 | 2048 × 1024 |
+| Matrix Size 3 | 4096 × 4096 |
+| Repetitions per Matrix | 5 |
+| Total Successful Runs | 15 |
+| Output File | `results/performance.csv` |
+
+---
+
+# 📈 Performance Observation Table
+
+The following table shows the average execution time obtained from five benchmark runs for each matrix size.
+
+**Execution Time (milliseconds)**
+
+| Matrix Size | Softmax Basic | Softmax Warp | LayerNorm Basic | LayerNorm Warp |
+|---|---:|---:|---:|---:|
+| 1024 × 256 | 0.015039 | 0.010215 | 0.015567 | 0.010535 |
+| 2048 × 1024 | 0.029547 | 0.020840 | 0.027079 | 0.018813 |
+| 4096 × 4096 | 0.349717 | 0.349584 | 0.352969 | 0.353274 |
+
+---
+
+# 📊 Performance Graphs
+
+The performance graphs illustrate the execution-time differences between shared-memory and warp-level reductions.
+
+## 1. Kernel Timings
+
+![Kernel Timings](Screenshots/14_Kernal_Timings.png)
+
+## 2. LayerNorm Shared-Memory vs Warp-Level Reduction
+
+![LayerNorm Comparison](Screenshots/15_LayerNorm_SharedMemory_vs_WarpLevel_Reduction.png.png)
+
+## 3. Reduction Performance Scaling
+
+![Reduction Performance Scaling](Screenshots/16_Reduction_Performance_Scaling.png)
+
+## 4. Softmax Shared-Memory vs Warp-Level Reduction
+
+![Softmax Comparison](Screenshots/17_Softmax_SharedMemory_vs_WarpLevel_Reduction.png)
+
+## 5. Warp Reduction Speedup
+
+![Warp Reduction Speedup](Screenshots/18_Wrap_Reduction_Speedup.png)
+
+## 6. Maximum Error Table
+
+![Maximum Error Table](Screenshots/19_Max_error_table.png)
+
+---
+
+# 🔍 Results and Analysis
+
+### 1. Softmax Performance
+
+The average execution times were:
+
+```text
+Matrix 1024 × 256
+Basic → 0.015039 ms
+Warp  → 0.010215 ms
+
+Matrix 2048 × 1024
+Basic → 0.029547 ms
+Warp  → 0.020840 ms
+
+Matrix 4096 × 4096
+Basic → 0.349717 ms
+Warp  → 0.349584 ms
+```
 
 Observations:
 
-- Warp-level Softmax achieved lower execution time for the 1024 × 256 matrix.
-- Warp-level Softmax also performed better for the 2048 × 1024 matrix.
-- For the 4096 × 4096 matrix, both implementations showed nearly identical execution times.
+- Warp-level Softmax achieved lower execution time for the first two matrix sizes.
+- For the largest matrix, both implementations showed nearly identical execution times.
 - Warp-level Softmax was marginally faster for the largest matrix.
 
-### 13.2 LayerNorm Performance Analysis
+### 2. LayerNorm Performance
+
+The average execution times were:
+
+```text
+Matrix 1024 × 256
+Basic → 0.015567 ms
+Warp  → 0.010535 ms
+
+Matrix 2048 × 1024
+Basic → 0.027079 ms
+Warp  → 0.018813 ms
+
+Matrix 4096 × 4096
+Basic → 0.352969 ms
+Warp  → 0.353274 ms
+```
 
 Observations:
 
-- Warp-level LayerNorm achieved lower execution time for the 1024 × 256 matrix.
-- Warp-level LayerNorm also performed better for the 2048 × 1024 matrix.
-- For the 4096 × 4096 matrix, both implementations showed nearly identical performance.
+- Warp-level LayerNorm achieved lower execution time for the first two matrix sizes.
+- For the largest matrix, both implementations showed nearly identical performance.
 - Shared-memory LayerNorm was marginally faster for the largest matrix.
 
-### 13.3 Numerical Accuracy
+### 3. Numerical Accuracy
 
 The GPU outputs were compared against CPU reference implementations.
 
 The benchmark displayed:
 
 ```text
-Maximum Output Error  : 0.000000
-Softmax Row-Sum Error : 0.000000
+Maximum Output Error → 0.000000
+Softmax Row-Sum Error → 0.000000
 ```
 
 These values are rounded to six decimal places.
 
 The implementations passed the project's numerical validation checks.
 
-### 13.4 Effect of Matrix Size
+### 4. Effect of Matrix Size
 
 The experiment used three matrix sizes to understand how input dimensions affect performance.
 
 - The smaller matrix showed an advantage for warp-level reductions.
-- The medium-sized matrix also showed improved execution time using warp-level reductions.
-- For the largest matrix, execution times were almost identical.
+- The medium matrix also showed improved execution time using warp-level reductions.
+- For the largest matrix, the execution times were almost identical.
 
 This indicates that reduction performance depends on workload size and GPU execution characteristics.
 
-### 13.5 Overall Performance Analysis
+### 5. Overall Performance Analysis
 
 From the experimental observations:
 
 - Warp-level reductions performed better for Softmax and LayerNorm on smaller and medium-sized matrices.
 - The performance difference became negligible for the largest matrix.
-- Both approaches produced numerically validated outputs.
+- Shared-memory and warp-level approaches both produced numerically validated outputs.
 - Warp-level reductions can reduce execution time for suitable workloads.
-- The best reduction strategy depends on input matrix size and implementation characteristics.
+- The best reduction strategy depends on the input matrix size and implementation characteristics.
 
 ---
 
-## 14. Demonstration Evidence
+# 🖼️ Demonstration Evidence
 
 The following screenshots provide evidence of the implementation, benchmark execution, performance measurements, and numerical validation.
 
-### A. Benchmark Results
+## A. Benchmark Results
 
-#### 01. Results – 1024 × 256
+### 01. Results – 1024 × 256
 
-![Results 1024x256](./screenshots/01_Results_1024x256.png)
+![Results 1024x256](Screenshots/01_Results_1024x256.png)
 
-#### 02. Results – 2048 × 1024
+### 02. Results – 2048 × 1024
 
-![Results 2048x1024](./screenshots/02_Results_2048x1024.png)
+![Results 2048x1024](Screenshots/02_Results_2048x1024.png)
 
-#### 03. Results – 4096 × 4096
+### 03. Results – 4096 × 4096
 
-![Results 4096x4096](./screenshots/03_Results_4096x4096.png)
+![Results 4096x4096](Screenshots/03_Results_4096x4096.png)
 
-#### 04. Performance CSV Output
+### 04. Performance CSV Output
 
-![Performance CSV Output](./screenshots/04_Performance_CSV_Output.png)
-
----
-
-### B. Individual Benchmark Runs
-
-#### Matrix 1024 × 256
-
-**05. Run 1**
-
-![1024x256 Run 1](./screenshots/05_Matrix_1024x256_Run1.png)
-
-**06. Run 2**
-
-![1024x256 Run 2](./screenshots/06_Matrix_1024x256_Run2.png)
-
-**07. Run 3**
-
-![1024x256 Run 3](./screenshots/07_Matrix_1024x256_Run3.png)
-
-#### Matrix 2048 × 1024
-
-**08. Run 1**
-
-![2048x1024 Run 1](./screenshots/08_Matrix_2048x1024_Run1.png)
-
-**09. Run 2**
-
-![2048x1024 Run 2](./screenshots/09_Matrix_2048x1024_Run2.png)
-
-**10. Run 3**
-
-![2048x1024 Run 3](./screenshots/10_Matrix_2048x1024_Run3.png)
-
-#### Matrix 4096 × 4096
-
-**11. Run 1**
-
-![4096x4096 Run 1](./screenshots/11_Matrix_4096x4096_Run1.png)
-
-**12. Run 2**
-
-![4096x4096 Run 2](./screenshots/12_Matrix_4096x4096_Run2.png)
-
-**13. Run 3**
-
-![4096x4096 Run 3](./screenshots/13_Matrix_4096x4096_Run3.png)
+![Performance CSV](Screenshots/04_Performance_CSV_Output.png)
 
 ---
 
-### C. Performance Analysis Screenshots
+## B. Individual Benchmark Runs
 
-#### 14. Kernel Execution Timings
+### Matrix 1024 × 256
 
-![Kernel Execution Timings](./screenshots/14_Kernal_Timings.png)
+![1024x256 Run 1](Screenshots/05_Matrix_1024x256_Run1.png)
 
-#### 15. LayerNorm Comparison
+![1024x256 Run 2](Screenshots/06_Matrix_1024x256_Run2.png)
 
-![LayerNorm Comparison](./screenshots/15_LayerNorm_SharedMemory_vs_WarpLevel_Reduction.png.png)
+![1024x256 Run 3](Screenshots/07_Matrix_1024x256_Run3.png)
 
-#### 16. Reduction Performance Scaling
+### Matrix 2048 × 1024
 
-![Reduction Performance Scaling](./screenshots/16_Reduction_Performance_Scaling.png)
+![2048x1024 Run 1](Screenshots/08_Matrix_2048x1024_Run1.png)
 
-#### 17. Softmax Comparison
+![2048x1024 Run 2](Screenshots/09_Matrix_2048x1024_Run2.png)
 
-![Softmax Comparison](./screenshots/17_Softmax_SharedMemory_vs_WarpLevel_Reduction.png)
+![2048x1024 Run 3](Screenshots/10_Matrix_2048x1024_Run3.png)
 
-#### 18. Warp Reduction Speedup
+### Matrix 4096 × 4096
 
-![Warp Reduction Speedup](./screenshots/18_Wrap_Reduction_Speedup.png)
+![4096x4096 Run 1](Screenshots/11_Matrix_4096x4096_Run1.png)
 
-#### 19. Maximum Error Table
+![4096x4096 Run 2](Screenshots/12_Matrix_4096x4096_Run2.png)
 
-![Maximum Error Table](./screenshots/19_Max_error_table.png)
-
----
-
-### D. Additional Command-Line Execution Evidence
-
-#### 20. CLI Output – 100 × 256
-
-![CLI Output 100x256](./screenshots/20_CLI_Output_100x256.png)
-
-#### 21. CLI Output – 100 × 150
-
-![CLI Output 100x150](./screenshots/21_CLI_Output_100x150.png)
+![4096x4096 Run 3](Screenshots/13_Matrix_4096x4096_Run3.png)
 
 ---
 
-## 15. Literature Survey
+## C. Performance Analysis Screenshots
 
-The literature survey covers foundational research related to Layer Normalization, Softmax optimization, GPU computation, and efficient Transformer operations.
+### 14. Kernel Execution Timings
 
-### Paper 1 — Layer Normalization (2016)
+![Kernel Timings](Screenshots/14_Kernal_Timings.png)
 
-**Authors:** Jimmy Lei Ba, Jamie Ryan Kiros, Geoffrey E. Hinton  
-**Publication:** 2016, arXiv preprint.
+### 15. LayerNorm Shared-Memory vs Warp-Level Reduction
 
-**Problem Addressed:** Batch Normalization depends on mini-batch statistics, making it less suitable for certain recurrent and sequential models.
+![LayerNorm Comparison](Screenshots/15_LayerNorm_SharedMemory_vs_WarpLevel_Reduction.png.png)
 
-**Contribution:** Introduced Layer Normalization, which normalizes activations across the features of an individual training example.
+### 16. Reduction Performance Scaling
 
-**Relevance:** Provides the mathematical foundation for the LayerNorm operation implemented in this project.
+![Reduction Performance Scaling](Screenshots/16_Reduction_Performance_Scaling.png)
 
-### Paper 2 — Online Normalizer Calculation for Softmax (2018)
+### 17. Softmax Shared-Memory vs Warp-Level Reduction
 
-**Authors:** Maxim Milakov and Natalia Gimelshein  
-**Publication:** 2018, arXiv preprint.
+![Softmax Comparison](Screenshots/17_Softmax_SharedMemory_vs_WarpLevel_Reduction.png)
 
-**Problem Addressed:** Conventional Softmax calculations can require multiple passes over input data.
+### 18. Warp Reduction Speedup
 
-**Contribution:** Introduced an online normalizer calculation approach that improves the efficiency of Softmax computation.
+![Warp Reduction Speedup](Screenshots/18_Wrap_Reduction_Speedup.png)
 
-**Relevance:** Helps explain optimization opportunities in Softmax reduction operations.
+### 19. Maximum Error Table
 
-### Paper 3 — Hardware-Oriented Algorithms for Softmax and Layer Normalization of Large Language Models (2024)
-
-**Authors:** Li et al.  
-**Publication:** 2024.
-
-**Problem Addressed:** Softmax and LayerNorm operations can create computational and memory-access overhead in large language models.
-
-**Contribution:** Investigates hardware-oriented approaches for improving the execution efficiency of these operations.
-
-**Relevance:** Supports the motivation for optimizing GPU reduction operations.
-
-### Paper 4 — FlashAttention (2022)
-
-**Authors:** Tri Dao et al.  
-**Publication:** NeurIPS 2022.
-
-**Problem Addressed:** Conventional attention computation can involve significant memory traffic between GPU memory levels.
-
-**Contribution:** Introduced an IO-aware attention algorithm that reduces memory movement while maintaining exact attention computation.
-
-**Relevance:** Demonstrates the importance of memory-efficient GPU algorithms in Transformer architectures.
-
-### Paper 5 — Hardware Accelerator for Approximation-Based Softmax and Layer Normalization in Transformers (2025)
-
-**Authors:** Kim et al.  
-**Publication:** 2025.
-
-**Problem Addressed:** Softmax and LayerNorm contribute to the computational requirements of Transformer models.
-
-**Contribution:** Studies hardware acceleration approaches for these operations.
-
-**Relevance:** Provides additional motivation for improving the efficiency of Softmax and LayerNorm.
+![Maximum Error Table](Screenshots/19_Max_error_table.png)
 
 ---
 
-## 16. Conclusion
+## D. Command-Line Output Screenshots
 
-This project successfully implemented and compared shared-memory and warp-level CUDA reduction techniques for Softmax and LayerNorm operations.
+### CLI Output – 100 × 256
 
-The experimental results demonstrated that warp-level reductions achieved lower execution times for smaller and medium-sized matrices. For the largest matrix, both approaches showed nearly identical performance.
+![CLI Output 100x256](Screenshots/20_CLI_Output_100x256.png)
 
-The implementations were validated against CPU reference calculations, and the benchmark results were used to analyze numerical accuracy and execution time.
+### CLI Output – 100 × 150
 
-The project demonstrates how CUDA warp shuffle instructions can be used to optimize GPU reduction operations and improve computational efficiency for suitable workloads.
-
-## 17. Future Enhancements
-
-- Experiment with additional matrix dimensions.
-- Evaluate performance on different NVIDIA GPU architectures.
-- Explore different warp and block configurations.
-- Investigate memory-access optimization techniques.
-- Compare additional reduction algorithms.
-- Integrate optimized kernels into larger deep learning workloads.
-
-## 18. Team Members
-
-| Sl. No. | Name |
-|---|---|
-| 1 | Monika M. Bhandari |
-| 2 | Krupa Akki |
-| 3 | Srujana V. B. |
-| 4 | Srujana Patil |
+![CLI Output 100x150](Screenshots/21_CLI_Output_100x150.png)
 
 ---
 
-**Project Domain:** GPU Computing and Deep Learning  
-**Course:** Parallel and GPU Computing  
-**Experiment:** Implementation and Performance Analysis of Shared-Memory and Warp-Level CUDA Reductions
+# 🔄 Final Workflow
+
+```text
+STUDY SOFTMAX AND LAYERNORM
+            ↓
+REVIEW EXISTING RESEARCH
+            ↓
+UNDERSTAND CUDA REDUCTIONS
+            ↓
+IMPLEMENT SHARED-MEMORY KERNELS
+            ↓
+IMPLEMENT WARP-LEVEL KERNELS
+            ↓
+CREATE CPU REFERENCE
+            ↓
+VALIDATE NUMERICAL ACCURACY
+            ↓
+EXECUTE BENCHMARKS
+            ↓
+COLLECT PERFORMANCE RESULTS
+            ↓
+GENERATE PERFORMANCE GRAPHS
+            ↓
+COMPARE AND ANALYZE
+            ↓
+DOCUMENT RESULTS
+```
+
+---
+
+# ✅ Conclusion
+
+The project successfully implements and compares two CUDA reduction techniques: **shared-memory block reductions and warp-level shuffle reductions** for Softmax and LayerNorm operations.
+
+The implementations were tested using three different matrix sizes on an NVIDIA GeForce RTX 5060 Ti GPU with compute capability 12.0.
+
+The experimental results showed that:
+
+- Warp-level Softmax achieved lower execution time for the smaller and medium-sized matrices.
+- Warp-level LayerNorm also achieved lower execution time for the smaller and medium-sized matrices.
+- Both approaches showed nearly identical performance for the largest matrix.
+- GPU outputs passed the project's numerical validation checks.
+- The performance of reduction techniques depends on workload size and GPU execution characteristics.
+
+Thus, the experiment demonstrates how CUDA shared-memory and warp-level shuffle techniques can be implemented and evaluated for reduction-based deep learning operations.
+
+---
+
+# 📚 References
+
+1. Jimmy Lei Ba, Jamie Ryan Kiros, Geoffrey E. Hinton, **Layer Normalization**, 2016.
+2. Maxim Milakov and Natalia Gimelshein, **Online Normalizer Calculation for Softmax**, 2018.
+3. Tri Dao et al., **FlashAttention: Fast and Memory-Efficient Exact Attention with IO-Awareness**, 2022.
+4. Wenjie Li et al., **Hardware-Oriented Algorithms for Softmax and Layer Normalization of Large Language Models**, 2024.
+5. Raehyeong Kim et al., **Hardware Accelerator for Approximation-Based Softmax and Layer Normalization in Transformers**, 2025.
+
+---
+
+# 👥 Authors
+
+1. **Monika M. Bhandari**
+2. **Krupa Akki**
+3. **Srujana V. B.**
+4. **Srujana Patil**
