@@ -1,8 +1,8 @@
 # WARP-LEVEL CUDA REDUCTIONS FOR SOFTMAX AND LAYERNORM
 
-## LAB EVALUATION EXPERIMENT
+# LAB EVALUATION EXPERIMENT
 
-### Implementation and Performance Analysis of Shared-Memory and Warp-Level CUDA Reductions
+## Implementation and Performance Analysis of Shared-Memory and Warp-Level CUDA Reductions
 
 **Application Domain:** GPU Computing and Deep Learning  
 **Technology:** C++, CUDA C++, NVIDIA CUDA, Python, Matplotlib  
@@ -13,24 +13,24 @@
 ## 📑 Table of Contents
 
 1. [Aim](#-aim)
-2. [Problem Statement](#problem-statement)
-3. [Project Objectives](#project-objectives)
-4. [Technologies and Configuration](#technologies-and-configuration)
-5. [Architecture](#architecture)
-6. [Project Structure](#project-structure)
-7. [Checkpoint 1 – Study Softmax and LayerNorm](#checkpoint-1--study-softmax-and-layernorm)
-8. [Checkpoint 2 – Shared-Memory CUDA Implementation](#checkpoint-2--shared-memory-cuda-implementation)
-9. [Checkpoint 3 – Warp-Level CUDA Implementation](#checkpoint-3--warp-level-cuda-implementation)
-10. [Checkpoint 4 – CPU Reference and Accuracy Validation](#checkpoint-4--cpu-reference-and-accuracy-validation)
-11. [Checkpoint 5 – Performance Benchmarking](#checkpoint-5--performance-benchmarking)
-12. [Literature Survey](#literature-survey)
-13. [How the Literature Connects to Our Project](#how-the-literature-connects-to-our-project)
-14. [Execution](#️-execution)
+2. [Problem Statement](#-problem-statement)
+3. [Project Objectives](#-project-objectives)
+4. [Technologies and Configuration](#-technologies-and-configuration)
+5. [Architecture](#-architecture)
+6. [Project Structure](#-project-structure)
+7. [Checkpoint 1 – Study Softmax and LayerNorm](#-checkpoint-1--study-softmax-and-layernorm)
+8. [Checkpoint 2 – Shared-Memory CUDA Implementation](#-checkpoint-2--shared-memory-cuda-implementation)
+9. [Checkpoint 3 – Warp-Level CUDA Implementation](#-checkpoint-3--warp-level-cuda-implementation)
+10. [Checkpoint 4 – CPU Reference and Accuracy Validation](#-checkpoint-4--cpu-reference-and-accuracy-validation)
+11. [Checkpoint 5 – Performance Benchmarking](#-checkpoint-5--performance-benchmarking)
+12. [Literature Survey](#-literature-survey)
+13. [How the Literature Connects to Our Project](#-how-the-literature-connects-to-our-project)
+14. [Execution](#-execution)
 15. [Experimental Configuration](#-experimental-configuration)
 16. [Performance Observation Table](#-performance-observation-table)
 17. [Performance Graphs](#-performance-graphs)
 18. [Results and Analysis](#-results-and-analysis)
-19. [Demonstration Evidence](#️-demonstration-evidence)
+19. [Demonstration Evidence](#-demonstration-evidence)
 20. [Final Workflow](#-final-workflow)
 21. [Conclusion](#-conclusion)
 22. [References](#-references)
@@ -99,43 +99,43 @@ The project consists of CPU reference implementations and four GPU kernel implem
 The GPU implementations are divided into two reduction approaches for each operation.
 
 ```text
-                    INPUT MATRIX
-                          |
-                          |
-                   +-------------+
-                   |   CPU / GPU |
-                   +-------------+
-                          |
-             +------------+------------+
-             |                         |
-             v                         v
-       +-----------+             +-----------+
-       |  SOFTMAX  |             | LAYERNORM |
-       +-----------+             +-----------+
-             |                         |
-       +-----+-----+             +-----+-----+
-       |           |             |           |
-       v           v             v           v
-    Shared      Warp          Shared      Warp
-    Memory      Level         Memory      Level
-    Reduction   Shuffle       Reduction   Shuffle
-       |           |             |           |
-       +-----------+-------------+-----------+
-                          |
-                          v
-                 GPU OUTPUT RESULTS
-                          |
-                          v
-                 CPU REFERENCE CHECK
-                          |
-                          v
-                 ACCURACY VALIDATION
-                          |
-                          v
-                 PERFORMANCE ANALYSIS
-                          |
-                          v
-                  RESULTS AND GRAPHS
+                   INPUT MATRIX
+                        |
+                        |
+                 +-------------+
+                 |   CPU / GPU |
+                 +-------------+
+                        |
+            +-----------+-----------+
+            |                       |
+            v                       v
+      +-----------+           +-----------+
+      |  SOFTMAX  |           | LAYERNORM |
+      +-----------+           +-----------+
+            |                       |
+      +-----+-----+           +-----+-----+
+      |           |           |           |
+      v           v           v           v
+   Shared      Warp       Shared      Warp
+   Memory      Level      Memory      Level
+   Reduction   Shuffle    Reduction   Shuffle
+      |           |           |           |
+      +-----------+-----------+-----------+
+                        |
+                        v
+                GPU OUTPUT RESULTS
+                        |
+                        v
+               CPU REFERENCE CHECK
+                        |
+                        v
+                ACCURACY VALIDATION
+                        |
+                        v
+                PERFORMANCE ANALYSIS
+                        |
+                        v
+                RESULTS AND GRAPHS
 ```
 
 ## Implementation Responsibilities
@@ -169,19 +169,19 @@ The implementation involves:
 
 Layer Normalization normalizes values using the mean and variance of each input row.
 
-**Mean:**
+Mean:
 
 \[
 \mu=\frac{1}{N}\sum_{i=1}^{N}x_i
 \]
 
-**Variance:**
+Variance:
 
 \[
 \sigma^2=\frac{1}{N}\sum_{i=1}^{N}(x_i-\mu)^2
 \]
 
-**Normalized output:**
+Normalized output:
 
 \[
 y_i=\frac{x_i-\mu}{\sqrt{\sigma^2+\epsilon}}
@@ -361,7 +361,7 @@ The outputs produced by the CUDA kernels are compared with the CPU reference out
 ### Accuracy Validation Process
 
 ```text
-          INPUT MATRIX
+         INPUT MATRIX
                 |
          +------+------+
          |             |
@@ -616,7 +616,7 @@ Basic → 0.349717 ms
 Warp  → 0.349584 ms
 ```
 
-**Observations:**
+Observations:
 
 - Warp-level Softmax achieved lower execution time for the first two matrix sizes.
 - For the largest matrix, both implementations showed nearly identical execution times.
@@ -640,7 +640,7 @@ Basic → 0.352969 ms
 Warp  → 0.353274 ms
 ```
 
-**Observations:**
+Observations:
 
 - Warp-level LayerNorm achieved lower execution time for the first two matrix sizes.
 - For the largest matrix, both implementations showed nearly identical performance.
@@ -737,14 +737,29 @@ The following screenshots provide evidence of the implementation, benchmark exec
 
 ## C. Performance Analysis Screenshots
 
-| No. | Screenshot | Description |
-|---:|---|---|
-| 14 | `14_Kernal_Timings.png` | Kernel execution timings |
-| 15 | `15_LayerNorm_SharedMemory_vs_WarpLevel_Reduction.png.png` | LayerNorm comparison |
-| 16 | `16_Reduction_Performance_Scaling.png` | Reduction performance scaling |
-| 17 | `17_Softmax_SharedMemory_vs_WarpLevel_Reduction.png` | Softmax comparison |
-| 18 | `18_Wrap_Reduction_Speedup.png` | Warp reduction speedup |
-| 19 | `19_Max_error_table.png` | Numerical accuracy results |
+### 14. Kernel Execution Timings
+
+![Kernel Timings](screenshots/14_Kernal_Timings.png)
+
+### 15. LayerNorm Comparison
+
+![LayerNorm Comparison](screenshots/15_LayerNorm_SharedMemory_vs_WarpLevel_Reduction.png.png)
+
+### 16. Reduction Performance Scaling
+
+![Reduction Performance Scaling](screenshots/16_Reduction_Performance_Scaling.png)
+
+### 17. Softmax Comparison
+
+![Softmax Comparison](screenshots/17_Softmax_SharedMemory_vs_WarpLevel_Reduction.png)
+
+### 18. Warp Reduction Speedup
+
+![Warp Reduction Speedup](screenshots/18_Wrap_Reduction_Speedup.png)
+
+### 19. Maximum Error Table
+
+![Maximum Error Table](screenshots/19_Max_error_table.png)
 
 ---
 
@@ -764,27 +779,27 @@ The following screenshots provide evidence of the implementation, benchmark exec
 
 ```text
 STUDY SOFTMAX AND LAYERNORM
-             ↓
+            ↓
 REVIEW EXISTING RESEARCH
-             ↓
+            ↓
 UNDERSTAND CUDA REDUCTIONS
-             ↓
+            ↓
 IMPLEMENT SHARED-MEMORY KERNELS
-             ↓
+            ↓
 IMPLEMENT WARP-LEVEL KERNELS
-             ↓
+            ↓
 CREATE CPU REFERENCE
-             ↓
+            ↓
 VALIDATE NUMERICAL ACCURACY
-             ↓
+            ↓
 EXECUTE BENCHMARKS
-             ↓
+            ↓
 COLLECT PERFORMANCE RESULTS
-             ↓
+            ↓
 GENERATE PERFORMANCE GRAPHS
-             ↓
+            ↓
 COMPARE AND ANALYZE
-             ↓
+            ↓
 DOCUMENT RESULTS
 ```
 
