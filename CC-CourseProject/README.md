@@ -872,6 +872,8 @@ Thus, the project demonstrates how dynamic task scheduling can distribute worklo
 
 #  Authors
 
-1. 
+1. **Monika B**
 2. **Krupa Akki**
+3. **Srujana V**
+4. **Srujana Patil**
 
