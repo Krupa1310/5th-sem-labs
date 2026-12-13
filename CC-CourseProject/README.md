@@ -40,7 +40,7 @@
 
 ---
 
-# 🎯 Aim
+# Aim
 
 To design and implement a **deadline-aware dynamic task scheduling system** in the Edge–Fog–Cloud continuum using Docker containers.
 
@@ -48,7 +48,7 @@ The project aims to dynamically generate workloads, allocate incoming tasks to s
 
 ---
 
-# 📌 Problem Statement
+# Problem Statement
 
 In modern distributed computing environments, applications generate a large number of tasks that need to be processed within specific deadlines.
 
@@ -82,7 +82,7 @@ The performance of each algorithm is evaluated using deadline hit ratio, average
 
 ---
 
-# 🎯 Objectives
+# Objectives
 
 The main objectives of this project are:
 
@@ -102,7 +102,7 @@ The main objectives of this project are:
 
 ---
 
-# ⚙️ Technologies and Configuration
+# Technologies and Configuration
 
 | Component | Technology / Configuration |
 |---|---|
@@ -126,7 +126,7 @@ The main objectives of this project are:
 
 ---
 
-# 🏗️ System Architecture
+# System Architecture
 
 The proposed system follows an Edge–Fog–Cloud architecture.
 
@@ -243,7 +243,7 @@ Cloud nodes provide centralized computing resources for processing workloads tha
 
 ---
 
-# 📂 Project Structure
+# Project Structure
 
 ```text
 CC-CourseProject/
@@ -270,7 +270,7 @@ CC-CourseProject/
 
 ---
 
-# 🧠 Scheduling Algorithms
+# Scheduling Algorithms
 
 The project implements six scheduling approaches.
 
@@ -324,7 +324,7 @@ This is a comparison baseline that prioritizes edge computing resources for task
 
 ---
 
-# 📥 Workload Generation
+# Workload Generation
 
 The system supports two different executable workloads.
 
@@ -403,7 +403,7 @@ Peter Bodik, Wei Hong, Carlos Guestrin, Sam Madden, Mark Paskin and Romain Thiba
 
 ---
 
-# 🚀 Checkpoint 1 – Worker Container Deployment
+# Checkpoint 1 – Worker Container Deployment
 
 Five worker containers were configured using Docker.
 
@@ -421,7 +421,7 @@ Docker provides container isolation and allows CPU resource limits to be configu
 
 ---
 
-# ⚙️ Checkpoint 2 – Scheduler API Development
+# Checkpoint 2 – Scheduler API Development
 
 The scheduling engine was developed using FastAPI.
 
@@ -451,7 +451,7 @@ http://localhost:8000/api/dataset
 
 ---
 
-# 🔄 Checkpoint 3 – Dynamic Task Scheduling
+# Checkpoint 3 – Dynamic Task Scheduling
 
 The scheduler processes tasks as they arrive.
 
@@ -472,7 +472,7 @@ This demonstrates online dynamic task scheduling.
 
 ---
 
-# 🧪 Checkpoint 4 – Workload Execution
+# Checkpoint 4 – Workload Execution
 
 The system supports two workload execution modes.
 
@@ -523,7 +523,7 @@ The dashboard provides controls for:
 
 ---
 
-# ⚙️ Execution
+# Execution
 
 ## Requirements
 
@@ -613,7 +613,7 @@ docker compose down
 
 ---
 
-# 📈 Performance Observation Table
+# Performance Observation Table
 
 ## Sensor Monitoring – 30 Tasks
 
@@ -632,7 +632,7 @@ The following table presents the observed performance of the six scheduling algo
 
 ---
 
-# 🖼️ Performance Graphs and Screenshots
+# Performance Graphs and Screenshots
 
 The following screenshots provide visual evidence of the dashboard, task execution, scheduling decisions and performance monitoring.
 
@@ -764,7 +764,7 @@ Therefore, **Hybrid was identified as the best overall balanced algorithm** base
 
 ---
 
-# 🖥️ Demonstration Evidence
+# Demonstration Evidence
 
 The following screenshots demonstrate the major components and execution stages of the project.
 
@@ -782,7 +782,7 @@ All screenshots are available in the `Screenshots/` directory.
 
 ---
 
-# 📝 Important Implementation Notes
+# Important Implementation Notes
 
 1. Tasks arrive dynamically, and the scheduler makes decisions as each task arrives.
 2. The scheduler does not receive the complete future task list in advance.
@@ -799,7 +799,7 @@ All screenshots are available in the `Screenshots/` directory.
 
 ---
 
-# 🛠️ Troubleshooting
+# Troubleshooting
 
 ### 1. Dashboard Cannot Connect
 
@@ -845,7 +845,7 @@ If Docker reports insufficient CPU resources, reduce the configured `cpus` value
 
 ---
 
-# ✅ Conclusion
+# Conclusion
 
 The **Deadline-Aware Dynamic Task Scheduling in the Edge–Cloud Continuum** project was successfully implemented using Python, FastAPI, Streamlit and Docker.
 
