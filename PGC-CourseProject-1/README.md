@@ -1,4 +1,5 @@
 # Warp-Level CUDA Reductions for Softmax and LayerNorm
+# COURSE PROJECT
 
 A Parallel and Distributed Computing course project implementing and comparing shared-memory and warp-level CUDA reductions for Softmax and Layer Normalization operations.
 
