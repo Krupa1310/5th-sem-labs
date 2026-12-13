@@ -1,6 +1,6 @@
-# 🐳 CONTAINERIZED MICROSERVICE PERFORMANCE ANALYSIS
+# CONTAINERIZED MICROSERVICE PERFORMANCE ANALYSIS
 
-# 🧪 LAB EVALUATION EXPERIMENT
+# LAB EVALUATION EXPERIMENT
 
 ## Build, Deploy and Analyze a Containerized Microservice Application Under Varying Workloads
 
@@ -35,13 +35,13 @@
 
 ---
 
-# 🎯 Aim
+#  Aim
 
 To develop a **microservice-based application** consisting of three independent services, containerize and deploy the services using **Docker and Docker Compose**, establish inter-service communication, generate varying workloads, monitor resource utilization, and analyze the performance of the application under different workload levels.
 
 ---
 
-# 📌 Problem Statement
+#  Problem Statement
 
 Modern applications are often developed using a **microservice architecture**, where an application is divided into multiple independent services.
 
@@ -67,7 +67,7 @@ The collected results are analyzed to understand how application performance cha
 
 ---
 
-# 🎯 Objectives
+# Objectives
 
 The main objectives of this experiment are:
 
@@ -84,7 +84,7 @@ The main objectives of this experiment are:
 
 ---
 
-# 🛠️ Technologies and Configuration
+#  Technologies and Configuration
 
 | Component            | Technology / Configuration                              |
 | -------------------- | ------------------------------------------------------- |
@@ -105,7 +105,7 @@ The main objectives of this experiment are:
 
 ---
 
-# 🏗️ Architecture
+#  Architecture
 
 The application consists of three independent microservices.
 
@@ -203,7 +203,7 @@ GET /user/1
 
 ---
 
-# 📁 Project Structure
+#  Project Structure
 
 ```text
 cc-microservice-performance-lab/
@@ -256,7 +256,7 @@ cc-microservice-performance-lab/
 
 ---
 
-# 1️⃣ Checkpoint 1 – Develop Microservices
+#  Checkpoint 1 – Develop Microservices
 
 Three independent microservices were developed using **Python Flask**.
 
@@ -309,7 +309,7 @@ All three services were independently tested using their REST APIs.
 
 ---
 
-# 2️⃣ Checkpoint 2 – Containerization and Deployment
+#  Checkpoint 2 – Containerization and Deployment
 
 Each microservice has its own Dockerfile.
 
@@ -337,7 +337,7 @@ Docker Compose was used to build and deploy all three services together.
 
 ---
 
-# 3️⃣ Checkpoint 3 – Inter-Service Communication
+#  Checkpoint 3 – Inter-Service Communication
 
 A common Docker bridge network was created:
 
@@ -387,7 +387,7 @@ Order Created Successfully
 
 ---
 
-# 4️⃣ Checkpoint 4 – Workload Testing
+#  Checkpoint 4 – Workload Testing
 
 The application was tested under different concurrency levels.
 
@@ -419,7 +419,7 @@ POST /order
 
 ---
 
-# 5️⃣ Checkpoint 5 – Performance Monitoring and Analysis
+#  Checkpoint 5 – Performance Monitoring and Analysis
 
 The performance of the application was monitored under different workloads.
 
