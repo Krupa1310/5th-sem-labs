@@ -1,6 +1,6 @@
 # WARP-LEVEL CUDA REDUCTIONS FOR SOFTMAX AND LAYERNORM
 
-# LAB EVALUATION EXPERIMENT
+#CC-Course Project
 
 ## Implementation and Performance Analysis of Shared-Memory and Warp-Level CUDA Reductions
 
