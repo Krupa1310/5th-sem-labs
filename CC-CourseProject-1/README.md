@@ -1,12 +1,13 @@
 # WARP-LEVEL CUDA REDUCTIONS FOR SOFTMAX AND LAYERNORM
 
-#CC-Course Project
+## Course Project: Implementation and Performance Analysis of Shared-Memory and Warp-Level CUDA Reductions
 
 ## Implementation and Performance Analysis of Shared-Memory and Warp-Level CUDA Reductions
 
 **Application Domain:** GPU Computing and Deep Learning  
 **Technology:** C++, CUDA C++, NVIDIA CUDA, Python, Matplotlib  
 **Experiment:** Warp-Level CUDA Reductions for Softmax and LayerNorm
+**Project Type:** CC Course Project
 
 ---
 
