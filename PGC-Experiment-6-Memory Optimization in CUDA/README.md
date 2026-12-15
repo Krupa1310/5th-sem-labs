@@ -374,6 +374,8 @@ CUDA kernel launches are asynchronous with respect to the CPU. CUDA events measu
 
 **Important:** GitHub displays screenshots only when the image files actually exist in the `screenshots` folder and the filenames match the links below. These are normal Markdown image links (do not add a backslash before the opening parenthesis).
 
+## 11. Screenshots
+
 ### 11.1 GPU and CUDA Environment
 
 ![GPU and CUDA environment](screenshots/01_gpu_and_cuda_environment.png)
