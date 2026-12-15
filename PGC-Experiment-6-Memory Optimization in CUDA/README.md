@@ -1,191 +1,147 @@
-# PGC-Experiment-6-Memory-Optimization-in-CUDA
+# Experiment 6: Memory Optimization in CUDA
 
-## Experiment 6: Memory Optimization in CUDA
-
-**Course:** Parallel and GPU Computing (PGC)  
-**Experiment:** Memory Optimization in CUDA  
-**Topics:** Memory coalescing, uncoalesced and coalesced matrix transpose, naive matrix multiplication, CUDA event timing  
-**Language:** CUDA C/C++  
+**Course:** Memory Systems and Synchronization  
+**Experiment:** 6 – Memory Optimization in CUDA  
+**Topics:** Coalesced vs. uncoalesced memory access, shared-memory transpose, naive matrix multiplication, and execution-time comparison  
 **Platform:** NVIDIA GPU with CUDA Toolkit (`nvcc`) or Google Colab GPU runtime  
-**Duration:** 2 Hours
+**Language:** CUDA C/C++
 
 ---
 
-## Table of Contents
-
-1. [Aim](#1-aim)
-2. [Learning Outcomes](#2-learning-outcomes)
-3. [Theory](#3-theory)
-4. [Requirements](#4-requirements)
-5. [Program Structure](#5-program-structure)
-6. [CUDA Kernel Implementation](#6-cuda-kernel-implementation)
-7. [Compilation and Execution](#7-compilation-and-execution)
-8. [Expected Output](#8-expected-output)
-9. [Observation and Results](#9-observation-and-results)
-10. [Analysis and Discussion](#10-analysis-and-discussion)
-11. [Execution Screenshots](#11-execution-screenshots)
-12. [Troubleshooting](#12-troubleshooting)
-13. [Viva Questions](#13-viva-questions)
-14. [Conclusion](#14-conclusion)
-
 ## 1. Aim
 
-To study how global-memory access patterns affect CUDA kernel performance by comparing uncoalesced and coalesced matrix transpose operations, executing naive matrix multiplication, and measuring GPU execution times.
+To study how global-memory access patterns affect CUDA kernel performance by comparing an uncoalesced and a coalesced matrix transpose, executing naive matrix multiplication, and measuring GPU execution time.
 
-## 2. Learning Outcomes
+### Learning Outcomes
 
-After completing this experiment, we should be able to:
-
-- Explain memory coalescing and its importance for global-memory bandwidth.
-- Write and launch two-dimensional CUDA kernels using `dim3` grids and blocks.
+- Explain memory coalescing and why it matters for global-memory bandwidth.
+- Write and launch 2D CUDA kernels using `dim3` grids and blocks.
 - Use shared memory to convert strided global-memory access into coalesced access.
 - Measure kernel execution time using CUDA events.
-- Calculate effective memory bandwidth in GB/s and floating-point performance in GFLOPS.
-- Verify GPU results against CPU reference calculations.
+- Calculate effective bandwidth (GB/s), GFLOPS, and speedup.
+- Verify GPU results against a CPU reference.
 
-## 3. Theory
+## 2. Theory
 
-### 3.1 Memory Coalescing
+### 2.1 Memory Coalescing
 
-A GPU executes threads in groups of 32 called **warps**. When threads in a warp access neighbouring global-memory addresses, the hardware combines these accesses into a small number of memory transactions. This is called **memory coalescing**.
+GPU threads execute in groups of 32 called **warps**. When threads in a warp access neighbouring global-memory addresses, the GPU combines those accesses into fewer memory transactions. This is called **coalesced access**.
 
 When threads access scattered addresses or addresses separated by a large stride, more memory transactions are required. This reduces effective memory bandwidth.
 
-| Feature | Coalesced Access | Uncoalesced Access |
+| Feature | Coalesced access | Uncoalesced access |
 |---|---|---|
-| Thread access pattern | Consecutive addresses | Strided or scattered addresses |
-| Memory transactions | Fewer transactions | More transactions |
+| Thread access pattern | Neighbouring addresses | Scattered or strided addresses |
+| Memory transactions | Fewer | More |
 | Bandwidth utilization | Higher | Lower |
-| Performance | Usually faster | Usually slower |
 
-For a warp of 32 threads:
-- Coalesced access: thread `i` accesses `base + i`.
-- Uncoalesced access: thread `i` accesses `base + i × N`.
+### 2.2 Matrix Transpose
 
-### 3.2 Matrix Transpose
+Matrix transpose changes rows into columns.
 
-Matrix transpose changes the rows of a matrix into columns. For an input matrix `in`:
-
-```text
-out[j][i] = in[i][j]
+```cpp
+out[j][i] = in[i][j];
 ```
 
-For a row-major matrix of size `N × N`, the element at row `r` and column `c` is stored at:
+For a row-major matrix, element `(r, c)` is stored at index:
 
-```text
-index = r * N + c
+```cpp
+r * N + c
 ```
 
-**Uncoalesced transpose**
-- Each CUDA thread copies one matrix element.
-- Consecutive threads read consecutive elements from a row.
-- Output writes are separated by a stride of `N`.
-- These strided writes require more global-memory transactions.
+- **Uncoalesced transpose:** Each thread copies one element. Reads are row-wise and coalesced, but writes are column-wise and separated by a stride of `N`.
+- **Coalesced transpose:** A block loads a `32 × 32` tile into shared memory, synchronizes, and writes the tile in transposed order. Both global-memory reads and writes are coalesced.
+- **Padding:** The shared-memory tile is declared as `tile[32][33]`. The extra column helps avoid shared-memory bank conflicts.
 
-**Coalesced transpose**
-- A block loads a `32 × 32` tile into shared memory.
-- Threads first perform coalesced global-memory reads.
-- `__syncthreads()` ensures that the tile is fully loaded.
-- The tile is written in transposed order using coalesced global-memory writes.
-- The shared-memory array is declared as `tile[32][33]`. The extra column helps avoid shared-memory bank conflicts.
+### 2.3 Naive Matrix Multiplication
 
-### 3.3 Naive Matrix Multiplication
+For two `N × N` matrices:
 
-Matrix multiplication calculates:
+\[
+C = A \times B
+\]
 
-```text
-C = A × B
-C[i][j] = sum(A[i][k] * B[k][j])
-```
+Each output element is calculated as:
 
-In the naive CUDA implementation:
-- One thread calculates one output element `C[row][col]`.
-- Each thread executes a loop of `N` iterations.
-- Every iteration reads one element from matrix `A` and one from matrix `B`.
-- The same input values may be fetched repeatedly from global memory.
-- Shared-memory data reuse is not implemented, so this is a baseline implementation.
+\[
+C[i][j] = \sum_{k=0}^{N-1} A[i][k] \times B[k][j]
+\]
 
-### 3.4 Performance Calculations
+In the naive kernel, one thread computes one output element. It repeatedly reads values from global memory and does not reuse data through shared memory. This causes unnecessary global-memory traffic and limits performance.
+
+### 2.4 Performance Formulas
 
 | Metric | Formula |
 |---|---|
-| Effective transpose bandwidth | `(2 × N × N × 4 bytes) / time` |
-| Matrix multiplication operations | `2 × N³` floating-point operations |
-| Matrix multiplication performance | `(2 × N³) / time` |
-| Transpose speedup | `Uncoalesced time / Coalesced time` |
+| Effective transpose bandwidth | \(\frac{2 \times N \times N \times 4}{\text{time in seconds}}\) bytes/s |
+| Matrix multiplication operations | \(2 \times N^3\) FLOPs |
+| GFLOPS | \(\frac{2 \times N^3}{\text{time in seconds} \times 10^9}\) |
+| Speedup | \(\frac{\text{Uncoalesced time}}{\text{Coalesced time}}\) |
 
-Time must be converted to seconds when calculating bandwidth and GFLOPS.
+The transpose bandwidth counts one read and one write for every 4-byte float.
 
-## 4. Requirements
+## 3. Requirements and Setup
 
-### Hardware
-- Computer or lab machine with an NVIDIA GPU.
-- Sufficient GPU memory for the selected matrix sizes.
+### Option A: NVIDIA GPU on a PC
 
-### Software
-- NVIDIA GPU driver.
-- NVIDIA CUDA Toolkit.
-- CUDA C/C++ compiler (`nvcc`).
-- C/C++ development environment.
-- Alternatively, Google Colab with a GPU runtime.
+- NVIDIA GPU and working NVIDIA driver.
+- CUDA Toolkit installed.
+- `nvcc` compiler available in the terminal.
+- On Windows, Visual Studio C++ Build Tools may also be required.
 
-### Verify the Environment
-
-Check the NVIDIA GPU and driver:
+Check the environment:
 
 ```bash
 nvidia-smi
-```
-
-Check the CUDA compiler:
-
-```bash
 nvcc --version
 ```
 
-For Google Colab, select **Runtime → Change runtime type → GPU**, then run `!nvidia-smi`.
+### Option B: Google Colab
 
-## 5. Program Structure
+1. Open [Google Colab](https://colab.research.google.com/).
+2. Select **Runtime → Change runtime type**.
+3. Choose a GPU runtime and save.
+4. Run the following command:
 
-The experiment uses one CUDA source file named `exp6.cu`.
-
-```text
-PGC-Experiment-6-Memory-Optimization-in-CUDA/
-├── README.md
-├── exp6.cu
-└── screenshots/
-    ├── 01_gpu_and_cuda_environment.png
-    ├── 02_cuda_compilation.png
-    ├── 03_matrix_transpose_results.png
-    ├── 04_matrix_multiplication_results.png
-    └── 05_final_execution_summary.png
+```bash
+!nvidia-smi
 ```
 
-| Part | Description |
-|---|---|
-| Part 1 | Header files, constants and CUDA error-checking macro |
-| Part 2 | Uncoalesced and coalesced matrix transpose kernels |
-| Part 3 | Naive matrix multiplication kernel |
-| Part 4 | CUDA event timing and result-verification functions |
-| Part 5 | Host code for memory allocation, kernel launches and result display |
+5. Create the CUDA source file using `%%writefile exp6.cu`, then compile and run it.
 
-## 6. CUDA Kernel Implementation
+## 4. Implementation Procedure
 
-### 6.1 Constants
+The experiment uses one CUDA source file named `exp6.cu`. The implementation contains the following parts.
+
+### Step 1: Headers, Constants, and Error Checking
+
+The program includes the CUDA runtime header and defines constants for the transpose and matrix-multiplication block sizes. A `CHECK` macro reports CUDA errors.
 
 ```cpp
+#include <cstdio>
+#include <cstdlib>
+#include <cmath>
+#include <cuda_runtime.h>
+
 #define TILE 32
 #define BLK 16
+
+#define CHECK(call) do { \
+    cudaError_t e = (call); \
+    if (e != cudaSuccess) { \
+        fprintf(stderr, "CUDA error: %s (%s:%d)\n", \
+                cudaGetErrorString(e), __FILE__, __LINE__); \
+        exit(1); \
+    } \
+} while (0)
 ```
 
-- `TILE = 32` defines the transpose tile and block dimensions.
-- `BLK = 16` defines the matrix multiplication block dimensions.
+### Step 2: Transpose Kernels
 
-### 6.2 Uncoalesced Transpose Kernel
-
-The uncoalesced kernel reads input elements row-wise but writes output elements with a stride of `N`.
+The first kernel performs an uncoalesced transpose. The second uses shared memory to improve global-memory access.
 
 ```cpp
+// Uncoalesced transpose
 __global__ void transposeNaive(const float *in, float *out, int N)
 {
     int x = blockIdx.x * TILE + threadIdx.x;
@@ -194,13 +150,8 @@ __global__ void transposeNaive(const float *in, float *out, int N)
     if (x < N && y < N)
         out[x * N + y] = in[y * N + x];
 }
-```
 
-### 6.3 Coalesced Transpose Kernel
-
-The coalesced kernel uses shared memory to perform the transpose while maintaining coalesced global-memory accesses.
-
-```cpp
+// Coalesced transpose using shared memory
 __global__ void transposeCoalesced(const float *in, float *out, int N)
 {
     __shared__ float tile[TILE][TILE + 1];
@@ -221,9 +172,9 @@ __global__ void transposeCoalesced(const float *in, float *out, int N)
 }
 ```
 
-### 6.4 Naive Matrix Multiplication Kernel
+### Step 3: Naive Matrix-Multiplication Kernel
 
-Each thread computes one output element by accumulating the products of the corresponding row of `A` and column of `B`.
+Each CUDA thread calculates one element of the output matrix `C`.
 
 ```cpp
 __global__ void matMulNaive(const float *A, const float *B,
@@ -243,58 +194,74 @@ __global__ void matMulNaive(const float *A, const float *B,
 }
 ```
 
-### 6.5 Timing and Verification
+### Step 4: Timing and Verification
 
-- CUDA events measure kernel execution time on the GPU.
-- A warm-up kernel launch is performed before timing.
-- Transpose kernels are repeated 20 times, and the average time is calculated.
-- Naive matrix multiplication is repeated 5 times, and the average time is calculated.
-- The transpose output is checked against the CPU input.
-- Twenty randomly selected matrix multiplication output elements are checked against a CPU reference calculation.
+CUDA kernel launches are asynchronous. CUDA events are therefore used to measure GPU execution time. A warm-up launch is performed before timing, and the measured execution is repeated to reduce timing variation.
 
-## 7. Compilation and Execution
+The program also checks transpose results against the expected output and spot-checks matrix multiplication against a CPU reference.
 
-### Linux / WSL / Google Colab
+### Step 5: Main Program
 
-Compile the CUDA program:
+The `main()` function:
+
+1. Reads matrix sizes or uses the default sizes.
+2. Identifies the GPU.
+3. Allocates host and device memory.
+4. Copies input data to the GPU.
+5. Launches and times both transpose kernels.
+6. Verifies the transpose results.
+7. Launches and times naive matrix multiplication.
+8. Copies results back and checks correctness.
+9. Prints execution time, bandwidth/GFLOPS, and PASS/FAIL status.
+
+**Default matrix sizes:**
+
+- Transpose: `N = 4096`
+- Matrix multiplication: `N = 1024`
+
+The complete source file is `exp6.cu` (also supplied as `exp6_cuda_memory.cu`, if provided with the lab files).
+
+### Step 6: Compile
+
+Linux / Google Colab:
 
 ```bash
 nvcc -O2 -o exp6 exp6.cu
 ```
 
-Run using the default matrix sizes:
+Windows Developer Command Prompt:
+
+```bash
+nvcc -O2 -o exp6.exe exp6.cu
+```
+
+If required, specify the GPU architecture using `-arch=sm_XX`, matching the installed GPU.
+
+### Step 7: Run
+
+Linux / Google Colab:
 
 ```bash
 ./exp6
 ```
 
-Run with custom matrix sizes:
+Optional custom sizes:
 
 ```bash
 ./exp6 2048 512
 ```
 
-The first argument specifies the transpose matrix size, and the second specifies the matrix multiplication size.
+Windows:
 
-### Windows
-
-Compile from a suitable Visual Studio Developer Command Prompt:
-
-```powershell
-nvcc -O2 -o exp6.exe exp6.cu
+```bash
+exp6.exe
 ```
 
-Run:
+Run the program at least three times and record the results. The first run may be slower because the GPU is initializing or warming up.
 
-```powershell
-.\exp6.exe
-```
+## 5. Sample Output
 
-If required, specify the GPU architecture using the appropriate `-arch=sm_XX` option supported by the installed CUDA Toolkit and GPU.
-
-## 8. Expected Output
-
-The following is an **illustrative sample output**, not a guaranteed result for every GPU.
+The following values are **illustrative sample values**, not guaranteed results. Actual execution time and performance depend on the GPU model, driver, clocks, and system configuration.
 
 ```text
 GPU: Tesla T4 (compute capability 7.5)
@@ -313,141 +280,108 @@ Transpose coalesced   : 0.720 ms
 Naive matmul          : 3.900 ms
 ```
 
-Actual execution times and performance values depend on the GPU model, memory bandwidth, driver, CUDA version and system load.
+The expected pattern is that both transpose implementations pass correctness checks and the coalesced transpose is faster. Your measured values may differ.
 
-## 9. Observation and Results
+## 6. Observation Table
 
-### 9.1 Main Observation Table
+Fill in this table using your own execution results.
 
-The table below is filled with the illustrative sample values shown in Section 8. Replace them with your own execution results if your GPU produces different values.
+| Kernel | Matrix size (N) | Time (ms) | Speedup | Bandwidth (GB/s) / GFLOPS | Result |
+|---|---:|---:|---:|---:|---|
+| Transpose – uncoalesced | 4096 | __________ | 1.0× (baseline) | __________ GB/s | PASS / FAIL |
+| Transpose – coalesced | 4096 | __________ | __________ | __________ GB/s | PASS / FAIL |
+| Naive matrix multiplication | 1024 | __________ | — | __________ GFLOPS | PASS / FAIL |
 
-| Kernel | Matrix size (N) | Time (ms) | Bandwidth (GB/s) / GFLOPS | Result |
-|---|---:|---:|---:|---|
-| Transpose: uncoalesced | 4096 | 1.850 | 145.1 GB/s | PASS |
-| Transpose: coalesced | 4096 | 0.720 | 372.8 GB/s | PASS |
-| Naive matrix multiplication | 1024 | 3.900 | 550.6 GFLOPS | PASS |
+**Speedup of coalesced over uncoalesced transpose:** __________ ×
 
-### 9.2 Speedup Calculation
+**GPU model used:** ______________________________
 
-```text
-Speedup = Uncoalesced transpose time / Coalesced transpose time
-        = 1.850 / 0.720
-        = 2.57x (approximately)
-```
+**Compute capability:** ___________________________
 
-### 9.3 GPU Information
+## 7. Analysis and Discussion
 
-| Hardware detail | Illustrative sample value |
-|---|---|
-| GPU model | NVIDIA Tesla T4 |
-| Compute capability | 7.5 |
+### Why does the coalesced transpose perform better?
 
-### 9.4 Repeated-Run Record
-
-The source material contains one illustrative sample measurement, not three separately measured runs. Therefore, repeated-run values are marked as not available rather than inventing measurements.
-
-| Run | Uncoalesced transpose (ms) | Coalesced transpose (ms) | Naive matrix multiplication (ms) |
-|---|---:|---:|---:|
-| Sample value provided | 1.850 | 0.720 | 3.900 |
-| Additional run 2 | Not measured | Not measured | Not measured |
-| Additional run 3 | Not measured | Not measured | Not measured |
-
-## 10. Analysis and Discussion
-
-### Why is the coalesced transpose faster?
-
-In the uncoalesced transpose, neighbouring threads write to addresses separated by `N` elements. This causes many separate global-memory transactions. The coalesced version uses shared memory to rearrange the tile, allowing both global-memory reads and writes to be contiguous.
+In the uncoalesced transpose, neighbouring threads write to addresses separated by `N` elements. This causes more global-memory transactions. The coalesced implementation uses a shared-memory tile to rearrange the data, allowing both global-memory reads and writes to be contiguous.
 
 ### Why is padding used in shared memory?
 
-The shared-memory tile is declared as `tile[32][33]` instead of `tile[32][32]`. The extra column helps avoid shared-memory bank conflicts when threads access the tile in transposed order.
+The shared-memory tile uses `TILE + 1` columns. This padding helps prevent shared-memory bank conflicts when threads access the tile in transposed order.
 
 ### Why is naive matrix multiplication less efficient?
 
-The naive kernel repeatedly reads matrix elements from global memory and does not reuse data through shared memory. Shared-memory tiling can reduce repeated global-memory accesses and improve performance.
+Each thread repeatedly reads matrix elements from global memory. The kernel does not reuse data through shared memory, resulting in high memory traffic. Shared-memory tiling can improve performance by reusing blocks of matrices `A` and `B`.
 
 ### Why are CUDA events used for timing?
 
-CUDA kernel launches are asynchronous with respect to the CPU. CUDA events measure execution time on the GPU. A warm-up launch and repeated measurements help reduce startup effects and timing noise.
+Kernel launches are asynchronous with respect to the CPU. CUDA events measure elapsed time on the GPU and provide a suitable way to time GPU kernels. A warm-up launch and repeated measurements help reduce startup effects and timing noise.
 
-## 11. Execution Screenshots
+## 8. Conclusion
 
-**Important:** GitHub displays screenshots only when the image files actually exist in the `screenshots` folder and the filenames match the links below. These are normal Markdown image links (do not add a backslash before the opening parenthesis).
+This experiment demonstrates that global-memory access patterns have a significant effect on CUDA performance. The uncoalesced transpose performs strided writes, while the coalesced transpose uses shared memory to achieve more efficient global-memory access. The naive matrix-multiplication kernel also demonstrates the performance limitation caused by repeatedly accessing data from global memory without reuse.
 
-## 11. Screenshots
+## 9. Viva Questions
 
-### 11.4 Experimental Screenshots
+1. What is a warp, and what does coalesced memory access mean?
+2. In the uncoalesced transpose, which operation is strided: the read or the write?
+3. Why is `__syncthreads()` required in the coalesced transpose?
+4. What is a shared-memory bank conflict?
+5. What is the purpose of the `+1` padding in the shared-memory tile?
+6. Why are CUDA events preferred over a CPU timer for measuring kernel execution?
+7. How does shared-memory tiling reduce global-memory traffic in matrix multiplication?
 
-The following screenshots show the execution and profiling results of the baseline and optimized GPU implementations.
+## 10. Troubleshooting
 
-#### 1. Baseline Execution
-
-**Initial Baseline Run**
-
-![Baseline Initial Run](screenshots/01_baseline_initial_run.png)
-
-**Baseline Profiler Output**
-
-![Baseline Profiler Output](screenshots/02_baseline_profiler_output.png)
-
-**Baseline Perfetto Timeline**
-
-![Baseline Perfetto Trace](screenshots/03_baseline_perfetto_trace.png)
-
-#### 2. Optimized Execution
-
-**Optimized Profiler Output**
-
-![Optimized Profiler Output](screenshots/04_optimized_profiler_output.png)
-
-**Optimized Perfetto Timeline**
-
-![Optimized Perfetto Trace](screenshots/05_optimized_perfetto_trace.png)
-
-#### 3. Comparison
-
-The baseline screenshots show the original GPU execution and profiling behavior. The optimized screenshots show the execution after applying pinned memory, two CUDA streams, and double buffering.
-
-The Perfetto timelines help visualize GPU kernel execution, data transfers, and overlapping operations.
-**Screenshot filenames required:**
-
-| Filename | What the screenshot should show |
+| Problem | Likely cause / solution |
 |---|---|
-| `01_gpu_and_cuda_environment.png` | `nvidia-smi` and `nvcc --version` output |
-| `02_cuda_compilation.png` | Successful `nvcc` compilation command |
-| `03_matrix_transpose_results.png` | Uncoalesced and coalesced transpose timings, bandwidth and PASS status |
-| `04_matrix_multiplication_results.png` | Naive matrix multiplication timing, GFLOPS and PASS status |
-| `05_final_execution_summary.png` | Complete program summary and final verification |
+| `nvcc: command not found` | CUDA Toolkit is not installed or `nvcc` is not in the system PATH. |
+| No CUDA-capable device detected | Check that an NVIDIA GPU and a working driver are available. On Colab, enable a GPU runtime. |
+| Result shows `FAIL` | Check index calculations, swapped block coordinates, synchronization, and boundary checks. |
+| Very small speedup | The matrix may be too small. Try a larger transpose size, such as `N = 4096`. |
+| Out of memory | Reduce the matrix sizes, for example: `./exp6 2048 512`. |
 
-## 12. Troubleshooting
+## 11. Experimental Screenshots
 
-| Problem | Possible Cause / Solution |
-|---|---|
-| `nvcc: command not found` | CUDA Toolkit may not be installed or `nvcc` may not be in the PATH. |
-| No CUDA-capable device detected | Check the NVIDIA driver and GPU using `nvidia-smi`. |
-| Transpose result shows FAIL | Check index calculations, swapped block coordinates and boundary conditions. |
-| Very small speedup | The matrix may be too small. Try a larger transpose size such as `4096`. |
-| Out of memory | Reduce matrix sizes, for example `./exp6 2048 512`. |
+The following screenshots document the GPU environment, CUDA compilation, source code, and execution results.
 
-## 13. Viva Questions
+### 11.1 GPU Information
 
-1. What is a warp in CUDA?
-2. What is memory coalescing?
-3. Why does uncoalesced memory access reduce performance?
-4. Which operation is strided in the uncoalesced transpose?
-5. Why is `__syncthreads()` required in the coalesced transpose?
-6. What is a shared-memory bank conflict?
-7. Why is the shared-memory tile declared as `[32][33]`?
-8. Why are CUDA events used instead of only a CPU timer?
-9. What does one thread calculate in the naive matrix multiplication kernel?
-10. How can shared-memory tiling improve matrix multiplication?
+[View Screenshot 1 – GPU information](https://github.com/Krupa1310/5th-sem-labs/blob/main/PGC-Experiment-6-Memory%20Optimization%20in%20CUDA/screenshots/Screenshot%201%20%E2%80%93%20GPU%20information.png)
 
-## 14. Conclusion
+![Screenshot 1 – GPU information](https://github.com/Krupa1310/5th-sem-labs/raw/main/PGC-Experiment-6-Memory%20Optimization%20in%20CUDA/screenshots/Screenshot%201%20%E2%80%93%20GPU%20information.png)
 
-This experiment demonstrates that global-memory access patterns have a significant effect on CUDA kernel performance. The uncoalesced transpose performs strided writes, while the coalesced transpose uses shared memory to achieve more efficient global-memory access. The experiment also demonstrates naive matrix multiplication, CUDA event-based timing and result verification. Overall, coalesced memory access improves memory efficiency, and shared-memory data reuse is an important direction for further CUDA optimization.
+### 11.2 CUDA Compiler
 
----
+[View Screenshot 2 – CUDA compiler](https://github.com/Krupa1310/5th-sem-labs/blob/main/PGC-Experiment-6-Memory%20Optimization%20in%20CUDA/screenshots/Screenshot%202%20%E2%80%93%20CUDA%20compiler.png)
 
-**Student:** Krupa Akki  
-**Department:** Computer Science and Engineering (Artificial Intelligence)  
-**Institution:** K.L.E. Technological University, Hubli
+![Screenshot 2 – CUDA compiler](https://github.com/Krupa1310/5th-sem-labs/raw/main/PGC-Experiment-6-Memory%20Optimization%20in%20CUDA/screenshots/Screenshot%202%20%E2%80%93%20CUDA%20compiler.png)
+
+### 11.3 CUDA Source Code
+
+[View Screenshot 3 – CUDA source code](https://github.com/Krupa1310/5th-sem-labs/blob/main/PGC-Experiment-6-Memory%20Optimization%20in%20CUDA/screenshots/Screenshot%203%20%E2%80%93%20CUDA%20source%20code.png)
+
+![Screenshot 3 – CUDA source code](https://github.com/Krupa1310/5th-sem-labs/raw/main/PGC-Experiment-6-Memory%20Optimization%20in%20CUDA/screenshots/Screenshot%203%20%E2%80%93%20CUDA%20source%20code.png)
+
+### 11.4 Execution Result 1
+
+[View Screenshot 4 – Execution Result 1](https://github.com/Krupa1310/5th-sem-labs/blob/main/PGC-Experiment-6-Memory%20Optimization%20in%20CUDA/screenshots/Screenshot%204%20%E2%80%93%20Execution%20Result%201.png)
+
+![Screenshot 4 – Execution Result 1](https://github.com/Krupa1310/5th-sem-labs/raw/main/PGC-Experiment-6-Memory%20Optimization%20in%20CUDA/screenshots/Screenshot%204%20%E2%80%93%20Execution%20Result%201.png)
+
+### 11.5 Execution Result 2
+
+[View Screenshot 5 – Execution Result 2](https://github.com/Krupa1310/5th-sem-labs/blob/main/PGC-Experiment-6-Memory%20Optimization%20in%20CUDA/screenshots/Screenshot%205%20%E2%80%93%20Execution%20Result%202.png)
+
+![Screenshot 5 – Execution Result 2](https://github.com/Krupa1310/5th-sem-labs/raw/main/PGC-Experiment-6-Memory%20Optimization%20in%20CUDA/screenshots/Screenshot%205%20%E2%80%93%20Execution%20Result%202.png)
+
+### 11.6 Execution Result 3
+
+[View Screenshot 6 – Execution Result 3](https://github.com/Krupa1310/5th-sem-labs/blob/main/PGC-Experiment-6-Memory%20Optimization%20in%20CUDA/screenshots/Screenshot%206%20%E2%80%93%20Execution%20Result%203.png)
+
+![Screenshot 6 – Execution Result 3](https://github.com/Krupa1310/5th-sem-labs/raw/main/PGC-Experiment-6-Memory%20Optimization%20in%20CUDA/screenshots/Screenshot%206%20%E2%80%93%20Execution%20Result%203.png)
+
+## 12. Author
+
+**Name:** Krupa Akki  
+**Branch:** CSE (AI)  
+**Institution:** KLE Technological University, Hubballi
