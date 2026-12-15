@@ -38,6 +38,7 @@ The experiment compares training time, GPU memory usage, model accuracy and batc
 - [10. Part D – Batch Size Comparison](#10-part-d--batch-size-comparison)
 - [11. Results](#11-results)
 - [12. Performance Analysis](#12-performance-analysis)
+  - [12.6 Experimental Screenshots](#126-experimental-screenshots)
 - [13. Troubleshooting](#13-troubleshooting)
 - [14. Conclusion](#14-conclusion)
 - [15. Author](#15-author)
@@ -662,6 +663,64 @@ The following observations will be recorded after execution:
 
 ---
 
+## 12.6 Experimental Screenshots
+
+The following screenshots document the environment verification, FP32 baseline training, Automatic Mixed Precision (AMP) training, batch-size experiments, and performance comparisons.
+
+### 1. GPU and Environment Verification
+
+**NVIDIA GPU Status**
+
+![NVIDIA SMI Status](screenshots/01_nvidia_smi_status.png)
+
+**Step 0 – Environment Check**
+
+![Environment Check](screenshots/02_step0_env_check.png)
+
+**Common Lab Setup**
+
+![Common Lab Setup](screenshots/03_lab_common_setup.png)
+
+### 2. FP32 and AMP Training
+
+**FP32 Baseline Training**
+
+![FP32 Baseline](screenshots/04_step2_fp32_baseline.png)
+
+**AMP Baseline Training**
+
+![AMP Baseline](screenshots/05_step3_amp_baseline.png)
+
+### 3. Batch-Size Experiments
+
+**Batch-Size Sweep: 32–256**
+
+![Batch Sweep 32 to 256](screenshots/06_step4_batch_sweep_32_256.png)
+
+**FP32 vs AMP Comparison: Batch Sizes 32–256**
+
+![Comparison 32 to 256](screenshots/07_step5_compare_32_256.png)
+
+**Performance Comparison Chart: Batch Sizes 32–256**
+
+![Comparison Chart 32 to 256](screenshots/08_comparison_chart_32_256.png)
+
+**Batch-Size Sweep: 512–2048**
+
+![Batch Sweep 512 to 2048](screenshots/09_step4_batch_sweep_512_2048.png)
+
+**FP32 vs AMP Comparison: All Batch Sizes**
+
+![Comparison All Batch Sizes](screenshots/10_step5_compare_all_batches.png)
+
+**Performance Comparison Chart: All Batch Sizes**
+
+![Comparison Chart All Batch Sizes](screenshots/11_comparison_chart_all_batches.png)
+
+These screenshots provide visual evidence of the environment checks, training runs, batch-size sweeps, and generated comparisons. The numerical results should be interpreted using the actual output produced by the experiment on the machine used for testing.
+
+---
+
 # 13. Troubleshooting
 
 | Problem | Solution |
@@ -728,7 +787,9 @@ PGC-Experiment-8-Mixed Precision Model Training/
 ├── gpu_memory.png           (Generated after execution)
 ├── accuracy.png             (Generated after execution)
 │
-└── data/                    (Downloaded CIFAR-10 dataset)
+├── data/                    (Downloaded CIFAR-10 dataset)
+│
+└── screenshots/             (Experiment screenshots)
 ```
 
 ---
