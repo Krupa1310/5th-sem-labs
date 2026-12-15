@@ -376,26 +376,39 @@ CUDA kernel launches are asynchronous with respect to the CPU. CUDA events measu
 
 ## 11. Screenshots
 
-### 11.1 GPU and CUDA Environment
+### 11.4 Experimental Screenshots
 
-![GPU and CUDA environment](screenshots/01_gpu_and_cuda_environment.png)
+The following screenshots show the execution and profiling results of the baseline and optimized GPU implementations.
 
-### 11.2 Successful CUDA Compilation
+#### 1. Baseline Execution
 
-![CUDA compilation](screenshots/02_cuda_compilation.png)
+**Initial Baseline Run**
 
-### 11.3 Matrix Transpose Results
+![Baseline Initial Run](screenshots/01_baseline_initial_run.png)
 
-![Matrix transpose results](screenshots/03_matrix_transpose_results.png)
+**Baseline Profiler Output**
 
-### 11.4 Matrix Multiplication Results
+![Baseline Profiler Output](screenshots/02_baseline_profiler_output.png)
 
-![Matrix multiplication results](screenshots/04_matrix_multiplication_results.png)
+**Baseline Perfetto Timeline**
 
-### 11.5 Final Execution Summary
+![Baseline Perfetto Trace](screenshots/03_baseline_perfetto_trace.png)
 
-![Final execution summary](screenshots/05_final_execution_summary.png)
+#### 2. Optimized Execution
 
+**Optimized Profiler Output**
+
+![Optimized Profiler Output](screenshots/04_optimized_profiler_output.png)
+
+**Optimized Perfetto Timeline**
+
+![Optimized Perfetto Trace](screenshots/05_optimized_perfetto_trace.png)
+
+#### 3. Comparison
+
+The baseline screenshots show the original GPU execution and profiling behavior. The optimized screenshots show the execution after applying pinned memory, two CUDA streams, and double buffering.
+
+The Perfetto timelines help visualize GPU kernel execution, data transfers, and overlapping operations.
 **Screenshot filenames required:**
 
 | Filename | What the screenshot should show |
