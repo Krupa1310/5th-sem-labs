@@ -1,4 +1,4 @@
-# Experiment 7 – Mixed Precision Model Training Using PyTorch AMP
+# Experiment 8 – Mixed Precision Model Training Using PyTorch AMP
 
 A Deep Learning laboratory experiment implementing **Mixed Precision Model Training** using PyTorch and Automatic Mixed Precision (AMP).
 
