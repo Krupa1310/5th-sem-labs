@@ -21,8 +21,9 @@
 8. [Expected Output](#8-expected-output)
 9. [Observation Table](#9-observation-table)
 10. [Analysis and Discussion](#10-analysis-and-discussion)
-11. [Troubleshooting](#11-troubleshooting)
-12. [Conclusion](#12-conclusion)
+11. [Screenshots](#11-screenshots)
+12. [Troubleshooting](#12-troubleshooting)
+13. [Conclusion](#13-conclusion)
 ---
 
 ## 1. Aim
@@ -308,7 +309,7 @@ If required, specify the GPU architecture using the appropriate `-arch=sm_XX` op
 
 ## 8. Expected Output
 
-The following is the **illustrative sample output from the lab manual**, not a measurement from every GPU.
+The following is the **illustrative sample output from the lab manual**. It is used to populate the reference observation table below and is not a measurement from every GPU.
 
 ```text
 GPU: Tesla T4 (compute capability 7.5)
@@ -331,21 +332,34 @@ Actual execution times and performance values depend on the GPU model, memory ba
 
 ## 9. Observation Table
 
-Fill in this table using the values measured on the system.
+The supplied lab-manual sample output provides the following reference observations. These values are copied from the illustrative output in Section 8; they are **not claimed to be measurements from the student's own GPU run**. Replace them with the values printed by your execution before submitting the experiment.
 
 | Kernel | Matrix size (N) | Time (ms) | Bandwidth (GB/s) / GFLOPS | Result |
 |---|---:|---:|---:|---|
-| Transpose: uncoalesced | 4096 | — | — | — |
-| Transpose: coalesced | 4096 | — | — | — |
-| Naive matrix multiplication | 1024 | — | — | — |
+| Transpose: uncoalesced | 4096 | 1.850 | 145.1 GB/s | PASS |
+| Transpose: coalesced | 4096 | 0.720 | 372.8 GB/s | PASS |
+| Naive matrix multiplication | 1024 | 3.900 | 550.6 GFLOPS | PASS |
 
-**Speedup of coalesced over uncoalesced transpose:** __________ ×
+**Reference transpose speedup:**
 
-**GPU model:** __________________________
+\\[
+\\text{Speedup} = \\frac{1.850}{0.720} \\approx 2.57\\times
+\\]
 
-**Compute capability:** __________________
+| Hardware detail | Reference sample value |
+|---|---|
+| GPU model | NVIDIA Tesla T4 |
+| Compute capability | 7.5 |
 
-Run the program at least three times and record representative repeated measurements.
+### Repeated-run observation record
+
+For a proper system-specific report, run the program at least three times and record the output from each run. The README supplied with the experiment does not contain three separate measured runs, so those values are intentionally not fabricated.
+
+| Run | Uncoalesced transpose (ms) | Coalesced transpose (ms) | Naive matmul (ms) |
+|---|---:|---:|---:|
+| 1 | Record from execution | Record from execution | Record from execution |
+| 2 | Record from execution | Record from execution | Record from execution |
+| 3 | Record from execution | Record from execution | Record from execution |
 
 ## 10. Analysis and Discussion
 
@@ -365,7 +379,37 @@ The naive kernel repeatedly reads matrix elements from global memory and does no
 
 CUDA kernel launches are asynchronous with respect to the CPU. CUDA events measure execution time on the GPU. A warm-up launch and repeated measurements help reduce startup effects and timing noise.
 
-## 11. Troubleshooting
+## 11. Screenshots
+
+Create a `screenshots` folder in the experiment directory and save the actual terminal/output screenshots there. The uploaded material for this README did not include image files, so image contents cannot be embedded yet. Use the following suggested names to keep the repository organized:
+
+```text
+screenshots/
+├── 01_gpu_and_cuda_environment.png
+├── 02_cuda_compilation.png
+├── 03_matrix_transpose_results.png
+├── 04_matrix_multiplication_results.png
+└── 05_final_execution_summary.png
+```
+
+After adding the image files, display them in this section using the following Markdown pattern (the paths must match the actual filenames):
+
+```markdown
+![GPU and CUDA environment](screenshots/01_gpu_and_cuda_environment.png)
+![CUDA compilation](screenshots/02_cuda_compilation.png)
+![Matrix transpose results](screenshots/03_matrix_transpose_results.png)
+![Matrix multiplication results](screenshots/04_matrix_multiplication_results.png)
+![Final execution summary](screenshots/05_final_execution_summary.png)
+```
+
+Recommended screenshots:
+- `01_gpu_and_cuda_environment.png`: output of `nvidia-smi` and `nvcc --version`.
+- `02_cuda_compilation.png`: successful `nvcc` compilation command.
+- `03_matrix_transpose_results.png`: uncoalesced and coalesced transpose timings, bandwidth and PASS status.
+- `04_matrix_multiplication_results.png`: naive matrix multiplication timing, GFLOPS and PASS status.
+- `05_final_execution_summary.png`: complete program summary and final verification.
+
+## 12. Troubleshooting
 
 | Problem | Possible Cause / Solution |
 |---|---|
@@ -376,7 +420,7 @@ CUDA kernel launches are asynchronous with respect to the CPU. CUDA events measu
 | Out of memory | Reduce matrix sizes, for example `./exp6 2048 512`. |
 
 
-## 12. Conclusion
+## 13. Conclusion
 
 This experiment demonstrates that global-memory access patterns have a significant effect on CUDA kernel performance. The uncoalesced transpose performs strided writes, while the coalesced transpose uses shared memory to achieve more efficient global-memory access. The experiment also demonstrates naive matrix multiplication, CUDA event-based timing and result verification. Overall, coalesced memory access improves memory efficiency, and shared-memory data reuse is an important direction for further CUDA optimization.
 
