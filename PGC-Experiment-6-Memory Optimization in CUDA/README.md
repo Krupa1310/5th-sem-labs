@@ -7,6 +7,39 @@
 **Language:** CUDA C/C++
 
 ---
+## Table of Contents
+
+1. [Aim](#1-aim)
+   - [Learning Outcomes](#learning-outcomes)
+2. [Theory](#2-theory)
+   - [Memory Coalescing](#21-memory-coalescing)
+   - [Matrix Transpose](#22-matrix-transpose)
+   - [Naive Matrix Multiplication](#23-naive-matrix-multiplication)
+   - [Performance Formulas](#24-performance-formulas)
+3. [Requirements and Setup](#3-requirements-and-setup)
+   - [NVIDIA GPU on a PC](#option-a-nvidia-gpu-on-a-pc)
+   - [Google Colab](#option-b-google-colab)
+4. [Implementation Procedure](#4-implementation-procedure)
+   - [Headers, Constants, and Error Checking](#step-1-headers-constants-and-error-checking)
+   - [Transpose Kernels](#step-2-transpose-kernels)
+   - [Naive Matrix-Multiplication Kernel](#step-3-naive-matrix-multiplication-kernel)
+   - [Timing and Verification](#step-4-timing-and-verification)
+   - [Main Program](#step-5-main-program)
+   - [Compile](#step-6-compile)
+   - [Run](#step-7-run)
+5. [Sample Output](#5-sample-output)
+6. [Observation Table](#6-observation-table)
+7. [Analysis and Discussion](#7-analysis-and-discussion)
+8. [Conclusion](#8-conclusion)
+9. [Troubleshooting](#9-troubleshooting)
+10. [Experimental Screenshots](#10-experimental-screenshots)
+    - [GPU Information](#101-gpu-information)
+    - [CUDA Compiler](#102-cuda-compiler)
+    - [CUDA Source Code](#103-cuda-source-code)
+    - [Execution Result 1](#104-execution-result-1)
+    - [Execution Result 2](#105-execution-result-2)
+    - [Execution Result 3](#106-execution-result-3)
+11. [Author](#11-author)
 
 ## 1. Aim
 
@@ -320,17 +353,7 @@ Kernel launches are asynchronous with respect to the CPU. CUDA events measure el
 
 This experiment demonstrates that global-memory access patterns have a significant effect on CUDA performance. The uncoalesced transpose performs strided writes, while the coalesced transpose uses shared memory to achieve more efficient global-memory access. The naive matrix-multiplication kernel also demonstrates the performance limitation caused by repeatedly accessing data from global memory without reuse.
 
-## 9. Viva Questions
-
-1. What is a warp, and what does coalesced memory access mean?
-2. In the uncoalesced transpose, which operation is strided: the read or the write?
-3. Why is `__syncthreads()` required in the coalesced transpose?
-4. What is a shared-memory bank conflict?
-5. What is the purpose of the `+1` padding in the shared-memory tile?
-6. Why are CUDA events preferred over a CPU timer for measuring kernel execution?
-7. How does shared-memory tiling reduce global-memory traffic in matrix multiplication?
-
-## 10. Troubleshooting
+## 9. Troubleshooting
 
 | Problem | Likely cause / solution |
 |---|---|
@@ -340,35 +363,35 @@ This experiment demonstrates that global-memory access patterns have a significa
 | Very small speedup | The matrix may be too small. Try a larger transpose size, such as `N = 4096`. |
 | Out of memory | Reduce the matrix sizes, for example: `./exp6 2048 512`. |
 
-## 11. Experimental Screenshots
+## 10. Experimental Screenshots
 
 The following screenshots document the GPU environment, CUDA compilation, source code, and execution results.
 
-### 11.1 GPU Information
+### 10.1 GPU Information
 
 [View Screenshot 1 – GPU information](https://github.com/Krupa1310/5th-sem-labs/blob/main/PGC-Experiment-6-Memory%20Optimization%20in%20CUDA/screenshots/Screenshot%201%20%E2%80%93%20GPU%20information.png)
 
 ![Screenshot 1 – GPU information](https://github.com/Krupa1310/5th-sem-labs/raw/main/PGC-Experiment-6-Memory%20Optimization%20in%20CUDA/screenshots/Screenshot%201%20%E2%80%93%20GPU%20information.png)
 
-### 11.2 CUDA Compiler
+### 10.2 CUDA Compiler
 
 [View Screenshot 2 – CUDA compiler](https://github.com/Krupa1310/5th-sem-labs/blob/main/PGC-Experiment-6-Memory%20Optimization%20in%20CUDA/screenshots/Screenshot%202%20%E2%80%93%20CUDA%20compiler.png)
 
 ![Screenshot 2 – CUDA compiler](https://github.com/Krupa1310/5th-sem-labs/raw/main/PGC-Experiment-6-Memory%20Optimization%20in%20CUDA/screenshots/Screenshot%202%20%E2%80%93%20CUDA%20compiler.png)
 
-### 11.3 CUDA Source Code
+### 10.3 CUDA Source Code
 
 [View Screenshot 3 – CUDA source code](https://github.com/Krupa1310/5th-sem-labs/blob/main/PGC-Experiment-6-Memory%20Optimization%20in%20CUDA/screenshots/Screenshot%203%20%E2%80%93%20CUDA%20source%20code.png)
 
 ![Screenshot 3 – CUDA source code](https://github.com/Krupa1310/5th-sem-labs/raw/main/PGC-Experiment-6-Memory%20Optimization%20in%20CUDA/screenshots/Screenshot%203%20%E2%80%93%20CUDA%20source%20code.png)
 
-### 11.4 Execution Result 1
+### 10.4 Execution Result 1
 
 [View Screenshot 4 – Execution Result 1](https://github.com/Krupa1310/5th-sem-labs/blob/main/PGC-Experiment-6-Memory%20Optimization%20in%20CUDA/screenshots/Screenshot%204%20%E2%80%93%20Execution%20Result%201.png)
 
 ![Screenshot 4 – Execution Result 1](https://github.com/Krupa1310/5th-sem-labs/raw/main/PGC-Experiment-6-Memory%20Optimization%20in%20CUDA/screenshots/Screenshot%204%20%E2%80%93%20Execution%20Result%201.png)
 
-### 11.5 Execution Result 2
+### 10.5 Execution Result 2
 
 [View Screenshot 5 – Execution Result 2](https://github.com/Krupa1310/5th-sem-labs/blob/main/PGC-Experiment-6-Memory%20Optimization%20in%20CUDA/screenshots/Screenshot%205%20%E2%80%93%20Execution%20Result%202.png)
 
@@ -380,7 +403,7 @@ The following screenshots document the GPU environment, CUDA compilation, source
 
 ![Screenshot 6 – Execution Result 3](https://github.com/Krupa1310/5th-sem-labs/raw/main/PGC-Experiment-6-Memory%20Optimization%20in%20CUDA/screenshots/Screenshot%206%20%E2%80%93%20Execution%20Result%203.png)
 
-## 12. Author
+## 11. Author
 
 **Name:** Krupa Akki  
 **Branch:** CSE (AI)  
