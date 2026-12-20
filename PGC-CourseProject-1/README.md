@@ -23,41 +23,40 @@ This project implements and studies:
 The experiment demonstrates how stable partial-state representations and GPU reduction techniques can be used to maintain numerical accuracy while performing parallel Softmax and LayerNorm computations.
 
 ---
-
 ## Table of Contents
 
-1. Aim
-2. Problem Statement
-3. Project Objectives
-4. Components and Configuration
-5. Theory
-6. System Architecture
-7. Project Structure
-8. Installation and Environment Setup
-9. Checkpoint 1 - Study Softmax and LayerNorm
-10. Checkpoint 2 - Stable Softmax Implementation
-11. Checkpoint 3 - Stable LayerNorm Implementation
-12. Checkpoint 4 - CUDA Warp-Level Reduction
-13. Checkpoint 5 - Unified Reduction Framework
-14. Checkpoint 6 - CPU Reference and Accuracy Validation
-15. Literature Survey
-16. Research Gap and Project Contribution
-17. Mathematical Examples
-18. System Modules
-19. System Requirements
-20. Implementation
-21. Execution Steps
-22. Experimental Configuration
-23. Results and Observations
-24. Numerical Accuracy Analysis
-25. Performance Analysis
-26. Results Screenshots
-27. CUDA Numerical Stability Workbench
-28. Limitations
-29. Troubleshooting
-30. Conclusion
-31. References
-32. Authors
+1. [Aim](#1-aim)
+2. [Problem Statement](#2-problem-statement)
+3. [Project Objectives](#3-project-objectives)
+4. [Components and Configuration](#4-components-and-configuration)
+5. [Theory](#5-theory)
+6. [System Architecture](#6-system-architecture)
+7. [Project Structure](#7-project-structure)
+8. [Installation and Environment Setup](#8-installation-and-environment-setup)
+9. [Checkpoint 1 - Study Softmax and LayerNorm](#9-checkpoint-1---study-softmax-and-layernorm)
+10. [Checkpoint 2 - Stable Softmax Implementation](#10-checkpoint-2---stable-softmax-implementation)
+11. [Checkpoint 3 - Stable LayerNorm Implementation](#11-checkpoint-3---stable-layernorm-implementation)
+12. [Checkpoint 4 - CUDA Warp-Level Reduction](#12-checkpoint-4---cuda-warp-level-reduction)
+13. [Checkpoint 5 - Unified Reduction Framework](#13-checkpoint-5---unified-reduction-framework)
+14. [Checkpoint 6 - CPU Reference and Accuracy Validation](#14-checkpoint-6---cpu-reference-and-accuracy-validation)
+15. [Literature Survey](#15-literature-survey)
+16. [Research Gap and Project Contribution](#16-research-gap-and-project-contribution)
+17. [Mathematical Examples](#17-mathematical-examples)
+18. [System Modules](#18-system-modules)
+19. [System Requirements](#19-system-requirements)
+20. [Implementation](#20-implementation)
+21. [Execution Steps](#21-execution-steps)
+22. [Experimental Configuration](#22-experimental-configuration)
+23. [Results and Observations](#23-results-and-observations)
+24. [Numerical Accuracy Analysis](#24-numerical-accuracy-analysis)
+25. [Performance Analysis](#25-performance-analysis)
+26. [Results Screenshots](#26-results-screenshots)
+27. [CUDA Numerical Stability Workbench](#27-cuda-numerical-stability-workbench)
+28. [Limitations](#28-limitations)
+29. [Troubleshooting](#29-troubleshooting)
+30. [Conclusion](#30-conclusion)
+31. [References](#31-references)
+32. [Authors](#32-authors)
 
 ---
 
