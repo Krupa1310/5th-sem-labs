@@ -1,94 +1,106 @@
-# Warp-Level CUDA Reductions for Softmax and LayerNorm
+# Input-Distribution-Aware Numerical Stability Optimization for CUDA Softmax and LayerNorm
+
 # COURSE PROJECT
 
-A Parallel and Distributed Computing course project implementing and comparing shared-memory and warp-level CUDA reductions for Softmax and Layer Normalization operations.
+A Parallel and Distributed Computing course project implementing and evaluating numerically stable CUDA algorithms for Softmax and Layer Normalization operations.
 
-The project studies GPU reduction techniques, thread communication, synchronization overhead, numerical accuracy, and execution performance across different input matrix sizes.
+The project focuses on floating-point numerical stability, GPU parallel reduction techniques, warp-level communication, and partial-state combination.
 
-The experiment implements and compares:
+Softmax and LayerNorm are important operations in Transformer-based neural networks. Both operations involve reduction computations and can experience numerical errors when implemented using naive floating-point formulas.
 
-- Shared-memory CUDA reductions for Softmax and LayerNorm.
+This project implements and studies:
+
+- Numerically stable Softmax using maximum-shifted and online normalization techniques.
+- Stable LayerNorm using Welford's online mean and variance algorithm.
 - Warp-level CUDA reductions using `__shfl_down_sync()`.
-- CPU reference implementations for numerical validation.
-- GPU performance benchmarking across three matrix sizes.
-- Execution-time comparison using five benchmark repetitions.
-- Performance graphs using Python and Matplotlib.
+- Shared-memory tree reduction for block-level state combination.
+- Reusable reduction structures for Softmax and LayerNorm.
+- CPU double-precision reference implementations for numerical validation.
+- Numerical stability analysis using different input distributions.
+- CUDA execution-time measurement using CUDA events.
+- A desktop-based CUDA Numerical Stability Workbench using Python and PySide6.
 
-The experiment demonstrates how warp-level shuffle operations can reduce communication overhead and improve GPU performance for suitable workloads.
+The experiment demonstrates how stable partial-state representations and GPU reduction techniques can be used to maintain numerical accuracy while performing parallel Softmax and LayerNorm computations.
 
 ---
 
 ## Table of Contents
 
-1. [Aim](#1-aim)
-2. [Problem Statement](#2-problem-statement)
-3. [Project Objectives](#3-project-objectives)
-4. [Components and Configuration](#4-components-and-configuration)
-5. [Theory](#5-theory)
-   - [5.1 Softmax](#51-softmax)
-   - [5.2 Layer Normalization](#52-layer-normalization)
-   - [5.3 CUDA Shared Memory](#53-cuda-shared-memory)
-   - [5.4 Warp-Level Reduction](#54-warp-level-reduction)
-   - [5.5 CUDA Shuffle Instructions](#55-cuda-shuffle-instructions)
-6. [System Architecture](#6-system-architecture)
-7. [Project Structure](#7-project-structure)
-8. [Installation and Environment Setup](#8-installation-and-environment-setup)
-9. [Checkpoint 1 - Study Softmax and LayerNorm](#9-checkpoint-1---study-softmax-and-layernorm)
-10. [Checkpoint 2 - Shared-Memory CUDA Implementation](#10-checkpoint-2---shared-memory-cuda-implementation)
-11. [Checkpoint 3 - Warp-Level CUDA Implementation](#11-checkpoint-3---warp-level-cuda-implementation)
-12. [Checkpoint 4 - CPU Reference and Accuracy Validation](#12-checkpoint-4---cpu-reference-and-accuracy-validation)
-13. [Checkpoint 5 - Performance Benchmarking](#13-checkpoint-5---performance-benchmarking)
-14. [Literature Survey](#14-literature-survey)
-15. [Research Gap and Project Contribution](#15-research-gap-and-project-contribution)
-16. [Execution Steps](#16-execution-steps)
-17. [Experimental Configuration](#17-experimental-configuration)
-18. [Performance Observation Table](#18-performance-observation-table)
-19. [Experimental Graphs](#19-experimental-graphs)
-20. [Execution Screenshots](#20-execution-screenshots)
-21. [Observation and Comparison](#21-observation-and-comparison)
-22. [Limitations](#22-limitations)
-23. [Troubleshooting](#23-troubleshooting)
-24. [Final Workflow](#24-final-workflow)
-25. [Conclusion](#25-conclusion)
-26. [References](#26-references)
-27. [Authors](#27-authors)
+1. Aim
+2. Problem Statement
+3. Project Objectives
+4. Components and Configuration
+5. Theory
+6. System Architecture
+7. Project Structure
+8. Installation and Environment Setup
+9. Checkpoint 1 - Study Softmax and LayerNorm
+10. Checkpoint 2 - Stable Softmax Implementation
+11. Checkpoint 3 - Stable LayerNorm Implementation
+12. Checkpoint 4 - CUDA Warp-Level Reduction
+13. Checkpoint 5 - Unified Reduction Framework
+14. Checkpoint 6 - CPU Reference and Accuracy Validation
+15. Literature Survey
+16. Research Gap and Project Contribution
+17. Mathematical Examples
+18. System Modules
+19. System Requirements
+20. Implementation
+21. Execution Steps
+22. Experimental Configuration
+23. Results and Observations
+24. Numerical Accuracy Analysis
+25. Performance Analysis
+26. Results Screenshots
+27. CUDA Numerical Stability Workbench
+28. Limitations
+29. Troubleshooting
+30. Conclusion
+31. References
+32. Authors
 
 ---
 
 ## 1. Aim
 
-To implement and compare shared-memory block reductions and warp-level shuffle reductions for Softmax and Layer Normalization operations using CUDA.
+To implement and evaluate numerically stable CUDA algorithms for Softmax and Layer Normalization using maximum-shifted Softmax, online Softmax state combination, Welford's algorithm, and warp-level GPU reduction techniques.
 
-The project evaluates execution time, numerical accuracy, and GPU performance across different input matrix sizes to understand the benefits and limitations of different CUDA reduction techniques.
+The project aims to develop a unified reduction-oriented framework that maintains numerical accuracy while performing parallel computations on NVIDIA GPUs.
 
 ## 2. Problem Statement
 
-Softmax and Layer Normalization are important mathematical operations used in deep learning and Transformer-based models.
+Softmax and Layer Normalization are fundamental mathematical operations used in deep learning and Transformer-based neural networks.
 
-These operations involve reduction computations such as finding maximum values, calculating sums, and computing mean and variance.
+Both operations involve reduction computations across input elements. However, direct floating-point implementations can introduce numerical instability.
 
-On GPUs, the performance of these operations depends on memory access, thread communication, synchronization, and reduction overhead.
+In Softmax, calculating exponential values directly can cause overflow when input values are large.
 
-Shared-memory-based reductions and warp-level shuffle operations provide different approaches to performing these computations.
+In LayerNorm, calculating variance using the formula:
 
-Although existing research has explored efficient normalization algorithms, memory optimization, and hardware acceleration, a focused comparison of shared-memory and warp-level reduction techniques for both Softmax and LayerNorm across different input sizes is needed within our project scope.
+\[
+\sigma^2=E[x^2]-E[x]^2
+\]
 
-Therefore, this project implements and compares shared-memory-based and warp-level CUDA reduction techniques for Softmax and LayerNorm. Their execution time and numerical accuracy are evaluated across multiple matrix dimensions to understand their performance benefits and limitations.
+can lead to loss of numerical precision when the mean is large and the variance is small.
+
+Furthermore, GPU implementations require efficient thread communication and reduction operations to combine intermediate results.
+
+Therefore, a unified CUDA reduction framework is required to implement numerically stable Softmax and LayerNorm operations using appropriate partial states, warp-level communication, and state-combination techniques.
+
+This project implements and evaluates stable CUDA algorithms for both operations and validates their outputs against CPU double-precision reference calculations.
 
 ## 3. Project Objectives
 
-The main objectives of this project are:
-
-1. To study the working principles of Softmax and Layer Normalization.
-2. To understand shared-memory and warp-level reduction techniques in CUDA.
-3. To implement shared-memory reduction kernels for Softmax and LayerNorm.
-4. To implement warp-level reduction kernels using CUDA shuffle instructions.
-5. To compare execution time across different input matrix sizes.
-6. To validate GPU outputs against CPU reference implementations.
-7. To measure maximum output error and Softmax row-sum error.
-8. To analyze numerical accuracy and identify which technique performs better for different workloads.
-9. To generate performance graphs using Python and Matplotlib.
-10. To understand the effect of GPU architecture and workload size on reduction performance.
+1. To implement numerically stable CUDA Softmax using maximum-shifted and online reduction states.
+2. To implement LayerNorm using Welford's online mean and variance formulation.
+3. To study reusable warp-level reduction and state-combination techniques.
+4. To understand the working principles of CUDA thread distribution and synchronization.
+5. To analyze numerical behavior under different input distributions.
+6. To compare standard variance calculation with Welford's stable formulation.
+7. To implement CPU double-precision reference calculations.
+8. To validate CUDA outputs using maximum absolute error.
+9. To evaluate CUDA execution behavior and performance.
+10. To develop a desktop workbench for executing and inspecting different CUDA experiments.
 
 ## 4. Components and Configuration
 
@@ -97,79 +109,99 @@ The main objectives of this project are:
 | Component | Configuration |
 |---|---|
 | GPU | NVIDIA GeForce RTX 5060 Ti |
+| VRAM | 16 GB |
 | Compute Capability | 12.0 |
-| GPU Programming Environment | NVIDIA CUDA |
-| Development System | Windows |
-| Processor Execution | GPU-based parallel computation |
+| Operating System | Windows 11 |
+| Development Platform | Windows |
+| GPU Architecture | NVIDIA CUDA-compatible GPU |
 
 ### 4.2 Software Requirements
 
 | Software / Tool | Purpose |
 |---|---|
-| Windows PowerShell | Project execution |
-| Visual Studio Build Tools | C++ compilation support |
-| NVIDIA CUDA Toolkit | GPU programming |
-| NVCC | CUDA compiler |
-| C++ | CPU reference implementation |
+| CUDA Toolkit | GPU programming environment |
+| NVCC | CUDA C++ compiler |
 | CUDA C++ | GPU kernel implementation |
-| Python 3 | Performance analysis |
-| Matplotlib | Graph generation |
-| CSV | Benchmark result storage |
-| Git | Version control |
-| GitHub | Project repository |
+| C++ | CPU reference implementation |
+| Python | Desktop application and experiment interface |
+| PySide6 | GUI development |
+| Visual Studio Build Tools | C++ compilation |
+| CUDA Events | GPU execution-time measurement |
 
 ### 4.3 Compiler and Runtime Configuration
 
-| Component | Version / Configuration |
+| Parameter | Configuration |
 |---|---|
+| CUDA Toolkit | 13.4 |
+| NVCC Version | 13.4.92 |
+| Programming Language | CUDA C++ |
 | GPU | NVIDIA GeForce RTX 5060 Ti |
 | Compute Capability | 12.0 |
-| Compiler | NVCC |
-| CUDA Language | CUDA C++ |
-| Reduction Method 1 | Shared-Memory Reduction |
-| Reduction Method 2 | Warp-Level Shuffle Reduction |
-| CUDA Instruction | `__shfl_down_sync()` |
-| Matrix Sizes | 1024×256, 2048×1024, 4096×4096 |
-| Benchmark Repetitions | 5 per matrix size |
-| Total Benchmark Runs | 15 |
-| Output File | `results/performance.csv` |
-| Graph Library | Matplotlib |
+| GPU Input Precision | float32 |
+| CPU Reference Precision | double |
+| Warp Size | 32 threads |
+| Main Block Size | 256 threads |
+| Main Reduction Method | Shared-memory tree reduction |
+| Warp Reduction Instruction | `__shfl_down_sync()` |
+| GUI Framework | Python / PySide6 |
+
+---
 
 ## 5. Theory
 
 ### 5.1 Softmax
 
-Softmax is a mathematical function used in neural networks to convert input values into normalized probability values.
-
-The output values lie between 0 and 1, and the sum of all values in each row is approximately equal to 1.
-
-Mathematical expression:
+Softmax converts input values into normalized probability values.
 
 \[
 Softmax(x_i)=\frac{e^{x_i}}{\sum_j e^{x_j}}
 \]
 
-For numerical stability, the maximum input value is subtracted before exponentiation.
+To avoid overflow, the maximum input value is subtracted before exponentiation:
 
 \[
-Softmax(x_i)=
-\frac{e^{x_i-\max(x)}}
-{\sum_j e^{x_j-\max(x)}}
+Softmax(x_i)=\frac{e^{x_i-m}}{\sum_j e^{x_j-m}}
 \]
 
-The implementation involves:
+where:
 
-1. Loading input values.
-2. Finding the maximum value in each row.
-3. Calculating exponential values.
-4. Computing the sum of exponential values.
-5. Normalizing each output value.
+\[
+m=\max(x)
+\]
 
-**Importance:** Softmax is commonly used in classification models and Transformer attention mechanisms.
+This ensures that the largest exponent is equal to 1.
 
-### 5.2 Layer Normalization
+### 5.2 Online Softmax
 
-Layer Normalization is a technique used to normalize input values using the mean and variance of individual input rows.
+Online Softmax maintains a running maximum and exponential sum using a partial state:
+
+\[
+(m,d)
+\]
+
+Where:
+- \(m\) = Maximum input value.
+- \(d\) = Sum of exponential values relative to the maximum.
+
+When two partial states are combined:
+
+\[
+m=\max(m_1,m_2)
+\]
+
+\[
+d=d_1e^{m_1-m}+d_2e^{m_2-m}
+\]
+
+Final Softmax output:
+
+\[
+y_i=\frac{e^{x_i-m}}{d}
+\]
+
+### 5.3 Layer Normalization
+
+For an input vector containing \(N\) elements:
 
 Mean:
 
@@ -177,7 +209,7 @@ Mean:
 \mu=\frac{1}{N}\sum_{i=1}^{N}x_i
 \]
 
-Variance:
+Population variance:
 
 \[
 \sigma^2=\frac{1}{N}\sum_{i=1}^{N}(x_i-\mu)^2
@@ -189,64 +221,73 @@ Normalized output:
 y_i=\frac{x_i-\mu}{\sqrt{\sigma^2+\epsilon}}
 \]
 
-The implementation involves:
+The standard variance formula \(E[x^2]-E[x]^2\) may suffer from catastrophic cancellation when two large, nearly equal values are subtracted.
 
-1. Loading input values.
-2. Computing the row-wise mean.
-3. Calculating the variance.
-4. Computing the normalization factor.
-5. Producing normalized output values.
+### 5.4 Welford's Algorithm
 
-**Importance:** LayerNorm helps maintain stable activation distributions during neural network training and inference.
+Welford's algorithm calculates mean and variance incrementally using a stable partial state:
 
-### 5.3 CUDA Shared Memory
+\[
+(n,\mu,M2)
+\]
 
-Shared memory is a fast memory space available within a CUDA thread block.
+When two partial states are combined:
 
-Threads belonging to the same block can access shared memory to exchange intermediate computation results.
+\[
+\delta=\mu_B-\mu_A
+\]
 
-In this project, shared memory is used for reduction operations such as:
+\[
+n=n_A+n_B
+\]
 
-- Finding maximum values.
-- Computing sums.
-- Calculating mean and variance.
-- Sharing intermediate values between threads.
+\[
+\mu=\mu_A+\delta\frac{n_B}{n}
+\]
 
-The shared-memory approach requires synchronization between threads using `__syncthreads()` when necessary.
+\[
+M2=M2_A+M2_B+\delta^2\frac{n_An_B}{n}
+\]
 
-### 5.4 Warp-Level Reduction
+The final population variance is:
+
+\[
+\sigma^2=\frac{M2}{n}
+\]
+
+### 5.5 CUDA Warp-Level Reduction
 
 A warp is a group of 32 threads that execute together on an NVIDIA GPU.
 
-Warp-level reduction uses communication between threads within a warp to perform reduction operations.
-
-Instead of storing every intermediate value in shared memory, threads can exchange values directly through registers using shuffle instructions.
-
-Advantages:
-
-- Reduces shared-memory usage.
-- Reduces synchronization overhead within a warp.
-- Enables efficient parallel reduction.
-- Can improve execution time for suitable workloads.
-
-### 5.5 CUDA Shuffle Instructions
-
-The project uses the CUDA shuffle instruction:
+The project uses:
 
 ```cpp
 __shfl_down_sync()
 ```
 
-This instruction allows threads within a warp to exchange register values with other threads.
+Typical reduction offsets:
 
-It is used to perform reduction operations such as:
+```text
+16 → 8 → 4 → 2 → 1
+```
 
-- Maximum reduction.
-- Sum reduction.
-- Mean calculation.
-- Variance calculation.
+Warp-level reduction combines Softmax maximum values, exponential sums, LayerNorm counts, means, and M2 values.
 
-The warp-level implementation aims to reduce communication overhead compared with traditional shared-memory reductions.
+### 5.6 Shared-Memory Reduction
+
+The main unified implementation uses:
+
+- 256 threads per block.
+- One block per input row.
+- Per-thread partial states.
+- Shared-memory tree reduction.
+- Synchronization during block-level combination.
+
+The reduction tree follows:
+
+```text
+128 → 64 → 32 → 16 → 8 → 4 → 2 → 1
+```
 
 ---
 
@@ -254,66 +295,59 @@ The warp-level implementation aims to reduce communication overhead compared wit
 
 ### 6.1 Overall Project Architecture
 
-The project consists of CPU reference implementations and four GPU kernel implementations.
-
-The GPU implementations are divided into two reduction approaches for each operation.
-
 ```text
-                    INPUT MATRIX
-                         |
-                  +-------------+
-                  |   CPU / GPU |
-                  +-------------+
-                         |
-             +-----------+-----------+
-             |                       |
-             v                       v
-        +-----------+           +-----------+
-        |  SOFTMAX  |           | LAYERNORM |
-        +-----------+           +-----------+
-             |                       |
-        +----+----+             +----+----+
-        |         |             |         |
-        v         v             v         v
-      Shared    Warp         Shared     Warp
-      Memory    Level        Memory     Level
-      Reduction Shuffle      Reduction  Shuffle
-        |         |             |         |
-        +---------+-------------+---------+
-                         |
-                         v
-                  GPU OUTPUT RESULTS
-                         |
-                         v
-                  CPU REFERENCE CHECK
-                         |
-                         v
-                  ACCURACY VALIDATION
-                         |
-                         v
-                  PERFORMANCE ANALYSIS
-                         |
-                         v
-                    RESULTS AND
-                       GRAPHS
+                 INPUT MATRIX
+                       |
+                       v
+              CUDA THREAD DISTRIBUTION
+                       |
+                       v
+             PER-THREAD PARTIAL STATES
+                       |
+             +---------+---------+
+             |                   |
+             v                   v
+       SOFTMAX STATE        LAYERNORM STATE
+          (m, d)              (n, μ, M2)
+             |                   |
+             v                   v
+       WARP / BLOCK       WARP / BLOCK
+        REDUCTION          REDUCTION
+             |                   |
+             v                   v
+      STATE COMBINATION  STATE COMBINATION
+             |                   |
+             v                   v
+       SOFTMAX OUTPUT     LAYERNORM OUTPUT
+             |                   |
+             +---------+---------+
+                       |
+                       v
+             CPU REFERENCE VALIDATION
+                       |
+                       v
+                ERROR CALCULATION
+                       |
+                       v
+             ACCURACY AND PERFORMANCE
 ```
 
 ### 6.2 Implementation Components
 
 | Component | Description |
 |---|---|
-| CPU Reference | Calculates reference Softmax and LayerNorm outputs |
-| Softmax Basic | Shared-memory CUDA reduction for Softmax |
-| Softmax Warp | Warp-level shuffle reduction for Softmax |
-| LayerNorm Basic | Shared-memory CUDA reduction for LayerNorm |
-| LayerNorm Warp | Warp-level shuffle reduction for LayerNorm |
-| Accuracy Validation | Compares GPU output with CPU reference |
-| Benchmarking | Measures kernel execution time |
-| Graph Generation | Visualizes performance comparisons |
+| CPU Reference | Calculates Softmax and LayerNorm using double precision |
+| Softmax State | Maintains maximum and exponential sum |
+| LayerNorm State | Maintains count, mean and M2 |
+| Warp Reduction | Combines partial states using shuffle instructions |
+| Block Reduction | Combines thread states using shared memory |
+| State Combination | Merges Softmax and Welford states |
+| Unified Engine | Reuses reduction structures for both operations |
+| Accuracy Validation | Compares CUDA outputs with CPU reference |
+| Performance Evaluation | Measures execution time using CUDA events |
+| Desktop Workbench | Provides a GUI for running CUDA experiments |
 
-### 6.3 Reduction Workflow
-
-**Softmax workflow:**
+### 6.3 Softmax Workflow
 
 ```text
 INPUT ROW
@@ -328,7 +362,10 @@ SUBTRACT MAXIMUM
 CALCULATE EXPONENTIALS
     |
     v
-SUM EXPONENTIALS
+COMPUTE EXPONENTIAL SUM
+    |
+    v
+COMBINE PARTIAL STATES
     |
     v
 NORMALIZE VALUES
@@ -337,19 +374,25 @@ NORMALIZE VALUES
 SOFTMAX OUTPUT
 ```
 
-**LayerNorm workflow:**
+### 6.4 LayerNorm Workflow
 
 ```text
 INPUT ROW
     |
     v
-CALCULATE MEAN
+INITIALIZE WELFORD STATE
     |
     v
-CALCULATE VARIANCE
+CALCULATE PARTIAL MEAN
     |
     v
-COMPUTE NORMALIZATION FACTOR
+CALCULATE PARTIAL M2
+    |
+    v
+COMBINE PARTIAL STATES
+    |
+    v
+COMPUTE POPULATION VARIANCE
     |
     v
 NORMALIZE INPUT VALUES
@@ -362,236 +405,264 @@ LAYERNORM OUTPUT
 
 ## 7. Project Structure
 
-The project repository is organized as follows:
-
 ```text
-CC-CourseProject-1/
-│
-├── Literature-Review/
-│
-├── Screenshots/
-│   ├── 01_Results_1024x256.png
-│   ├── 02_Results_2048x1024.png
-│   ├── 03_Results_4096x4096.png
-│   ├── 04_Performance_CSV_Output.png
-│   ├── 05_Matrix_1024x256_Run1.png
-│   ├── 06_Matrix_1024x256_Run2.png
-│   ├── 07_Matrix_1024x256_Run3.png
-│   ├── 08_Matrix_2048x1024_Run1.png
-│   ├── 09_Matrix_2048x1024_Run2.png
-│   ├── 10_Matrix_2048x1024_Run3.png
-│   ├── 11_Matrix_4096x4096_Run1.png
-│   ├── 12_Matrix_4096x4096_Run2.png
-│   ├── 13_Matrix_4096x4096_Run3.png
-│   ├── 14_Kernal_Timings.png
-│   ├── 15_LayerNorm_SharedMemory_vs_WarpLevel_Reduction.png.png
-│   ├── 16_Reduction_Performance_Scaling.png
-│   ├── 17_Softmax_SharedMemory_vs_WarpLevel_Reduction.png
-│   ├── 18_Wrap_Reduction_Speedup.png
-│   ├── 19_Max_error_table.png
-│   ├── 20_CLI_Output_100x256.png
-│   └── 21_CLI_Output_100x150.png
-│
-├── report/
-│
-├── results/
-│   └── performance.csv
+CUDA-Numerical-Stability-Project/
 │
 ├── src/
+│   ├── compare_softmax
+│   ├── parallel_softmax_combine
+│   ├── unified_softmax_warp
+│   │
+│   ├── layernorm_stable
+│   ├── parallel_layernorm_output
+│   ├── unified_warp_test
+│   │
+│   ├── compare_layernorm
+│   ├── adaptive_layernorm
+│   ├── adaptive_layernorm_lowrisk
+│   ├── input_analysis
+│   │
+│   ├── parallel_welford
+│   ├── test_unified_states
+│   │
+│   ├── unified_both_outputs
+│   ├── unified_engine_32
+│   ├── unified_engine_test
+│   │
+│   ├── unified_matrix_output
+│   ├── unified_block_reduction
+│   └── unified_complete_project
+│
+├── GUI/
+│   └── CUDA Numerical Stability Workbench
+│
+├── results/
+│   ├── screenshots/
+│   └── performance/
 │
 ├── README.md
-├── build.ps1
-├── generate_graphs.py
-├── run.ps1
-├── run_backup.ps1
-└── run_evidence.ps1
+│
+└── Other build and configuration files
 ```
 
-*The structure follows the project repository organization. The source files are maintained inside the `src/` directory.*
+*Note: The executable and module names are based on the experiment programs described in the project presentation. Retain the actual source-file extensions and folder arrangement used in the repository.*
 
 ---
 
 ## 8. Installation and Environment Setup
 
-### 8.1 Windows and PowerShell
+### 8.1 CUDA Toolkit Verification
 
-The project is executed using Windows PowerShell.
-
-Open PowerShell and navigate to the project directory.
-
-```powershell
-cd "C:\Users\User\Downloads\Warp_Level_CUDA_Reductions_9"
-```
-
-### 8.2 CUDA Toolkit and NVCC
-
-Verify the CUDA compiler installation:
-
-```powershell
+```bash
 nvcc --version
 ```
 
-The NVCC compiler is used to compile CUDA C++ programs.
+Expected compiler version:
 
-### 8.3 NVIDIA GPU Verification
+```text
+CUDA Toolkit: 13.4
+NVCC: 13.4.92
+```
 
-Check the available NVIDIA GPU:
+### 8.2 GPU Verification
 
-```powershell
+```bash
 nvidia-smi
 ```
 
-The project uses an NVIDIA GeForce RTX 5060 Ti GPU.
+Expected GPU:
 
-### 8.4 Python and Matplotlib
+```text
+NVIDIA GeForce RTX 5060 Ti
+```
 
-Verify Python:
+### 8.3 Python Verification
 
-```powershell
+```bash
 python --version
 ```
 
-Verify Matplotlib:
+### 8.4 PySide6 Installation
 
-```powershell
-python -c "import matplotlib; print('Matplotlib installed')"
+```bash
+pip install PySide6
 ```
-
-### 8.5 System Verification
-
-The following commands verify the development environment:
-
-| Command | Purpose |
-|---|---|
-| `nvcc --version` | Verify CUDA compiler |
-| `nvidia-smi` | Verify NVIDIA GPU |
-| `python --version` | Verify Python |
-| `python -c "import matplotlib"` | Verify Matplotlib |
 
 ---
 
 ## 9. Checkpoint 1 - Study Softmax and LayerNorm
 
-The first checkpoint focuses on understanding the mathematical operations and their importance in deep learning.
+The first checkpoint focuses on understanding the mathematical operations and their numerical challenges.
 
 **Softmax**
-
-- Converts input values into normalized probabilities.
-- Uses maximum and sum reduction operations.
-- Produces output values between 0 and 1.
-- Each output row sums approximately to 1.
+- Converts logits into normalized probabilities.
+- Uses maximum and exponential-sum reductions.
+- Can experience overflow during direct exponential calculation.
+- Uses maximum subtraction to improve numerical stability.
 
 **LayerNorm**
-
 - Normalizes input values using mean and variance.
 - Performs row-wise reduction operations.
-- Helps maintain stable activation distributions.
+- Can experience precision loss during variance calculation.
+- Uses Welford's algorithm for stable statistics.
 
-### Reduction Operations
-
-| Operation | Reduction |
+| Operation | Required Reduction |
 |---|---|
 | Softmax | Maximum |
-| Softmax | Sum of exponentials |
+| Softmax | Exponential sum |
+| LayerNorm | Count |
 | LayerNorm | Mean |
-| LayerNorm | Variance |
+| LayerNorm | M2 |
 
-These reduction operations form the foundation of the CUDA implementations.
+## 10. Checkpoint 2 - Stable Softmax Implementation
 
----
+The second checkpoint focuses on implementing numerically stable Softmax using CUDA.
 
-## 10. Checkpoint 2 - Shared-Memory CUDA Implementation
+Maximum-shifted Softmax:
 
-The second checkpoint implements basic CUDA reductions using shared memory.
+\[
+m=\max(x)
+\]
 
-Shared memory allows threads within the same CUDA thread block to exchange intermediate results.
+\[
+x'_i=x_i-m
+\]
 
-### 10.1 Softmax Basic
+\[
+e_i=e^{x_i-m}
+\]
 
-The shared-memory Softmax implementation performs:
+\[
+d=\sum_i e_i
+\]
 
-1. Loading input values.
-2. Computing the maximum value.
-3. Storing intermediate values in shared memory.
-4. Performing maximum reduction.
-5. Computing exponential values.
-6. Calculating the sum.
-7. Performing sum reduction.
-8. Normalizing the output.
+\[
+y_i=\frac{e_i}{d}
+\]
 
-### 10.2 LayerNorm Basic
+The online Softmax state is:
 
-The shared-memory LayerNorm implementation performs:
+\[
+(m,d)
+\]
 
-1. Loading input values.
-2. Computing the mean.
-3. Storing intermediate values in shared memory.
-4. Performing mean reduction.
-5. Computing variance.
-6. Calculating the normalization factor.
-7. Producing normalized output.
+Partial states are combined using:
 
-### 10.3 Purpose
+\[
+m=\max(m_1,m_2)
+\]
 
-These implementations serve as the baseline for comparison with warp-level CUDA reductions.
+\[
+d=d_1e^{m_1-m}+d_2e^{m_2-m}
+\]
 
----
+## 11. Checkpoint 3 - Stable LayerNorm Implementation
 
-## 11. Checkpoint 3 - Warp-Level CUDA Implementation
+The third checkpoint implements LayerNorm using Welford's online mean and variance formulation.
 
-The third checkpoint implements warp-level reductions using CUDA shuffle instructions.
+Each thread starts with:
 
-The project uses:
+\[
+n=0,\quad \mu=0,\quad M2=0
+\]
+
+Two partial states are combined using:
+
+\[
+\delta=\mu_B-\mu_A
+\]
+
+\[
+n=n_A+n_B
+\]
+
+\[
+\mu=\mu_A+\delta\frac{n_B}{n}
+\]
+
+\[
+M2=M2_A+M2_B+\delta^2\frac{n_An_B}{n}
+\]
+
+Final variance:
+
+\[
+\sigma^2=\frac{M2}{n}
+\]
+
+Final normalization:
+
+\[
+y_i=\frac{x_i-\mu}{\sqrt{\sigma^2+\epsilon}}
+\]
+
+## 12. Checkpoint 4 - CUDA Warp-Level Reduction
+
+The fourth checkpoint focuses on parallel reduction using CUDA warp-level shuffle instructions.
 
 ```cpp
 __shfl_down_sync()
 ```
 
-Warp-level shuffle operations allow threads within a warp to exchange register values directly.
+The reduction uses:
 
-### 11.1 Softmax Warp-Level Implementation
+```text
+16
+ 8
+ 4
+ 2
+ 1
+```
 
-The warp-level Softmax implementation performs:
+Each lane combines its partial state with the corresponding lane's state.
 
-1. Loading input values.
-2. Computing the maximum using warp-level reduction.
-3. Calculating exponential values.
-4. Computing the sum using warp-level reduction.
-5. Normalizing the output.
+Softmax uses the partial state `(m, d)`, while LayerNorm uses `(n, μ, M2)`.
 
-### 11.2 LayerNorm Warp-Level Implementation
+## 13. Checkpoint 5 - Unified Reduction Framework
 
-The warp-level LayerNorm implementation performs:
+The fifth checkpoint combines the Softmax and LayerNorm reduction structures into a reusable CUDA framework.
 
-1. Loading input values.
-2. Computing the mean using warp-level reduction.
-3. Calculating squared differences.
-4. Computing variance using warp-level reduction.
-5. Producing normalized output.
+The framework follows a common execution structure:
 
-### 11.3 Purpose
+1. Input matrix is provided.
+2. CUDA threads are distributed across each row.
+3. Each thread calculates a partial state.
+4. Warp-level or shared-memory reduction combines the states.
+5. Operation-specific state-combination functions are executed.
+6. Final statistics are calculated.
+7. Softmax and LayerNorm outputs are generated.
+8. CUDA outputs are validated against CPU reference calculations.
 
-The objective is to reduce communication overhead and improve execution efficiency where the workload benefits from warp-level operations.
+| Operation | Partial State | State Combination |
+|---|---|---|
+| Softmax | `(m, d)` | `combineSoftmax` |
+| LayerNorm | `(n, μ, M2)` | `combineLayerNorm` |
 
----
+The main program is:
 
-## 12. Checkpoint 4 - CPU Reference and Accuracy Validation
+```text
+unified_complete_project
+```
 
-The fourth checkpoint focuses on numerical accuracy validation.
+Its execution configuration includes one CUDA block per input row, 256 threads per block, strided element processing, per-thread partial-state calculations, shared-memory tree reduction, and CPU double-precision reference validation.
 
-CPU implementations are used as reference implementations for Softmax and LayerNorm.
+## 14. Checkpoint 6 - CPU Reference and Accuracy Validation
 
-The outputs produced by the CUDA kernels are compared against the CPU reference outputs.
+The CPU reference implementation calculates Softmax and LayerNorm using double-precision floating-point arithmetic.
 
-### 12.1 Validation Metrics
+Maximum absolute error:
 
-| Metric | Purpose |
-|---|---|
-| Maximum Output Error | Measures the largest difference between GPU and CPU outputs |
-| Softmax Row-Sum Error | Checks whether each output row sums approximately to 1 |
-| Numerical Validation | Checks GPU output against CPU reference |
+\[
+E_{\max}=\max_i|y_i^{GPU}-y_i^{CPU}|
+\]
 
-### 12.2 Accuracy Validation Process
+Softmax row-sum error:
+
+\[
+E_{\text{sum}}=\left|\sum_i y_i-1\right|
+\]
+
+Validation workflow:
 
 ```text
              INPUT MATRIX
@@ -599,619 +670,818 @@ The outputs produced by the CUDA kernels are compared against the CPU reference 
           +--------+--------+
           |                 |
           v                 v
-       CPU REF           CUDA GPU
+      CPU REFERENCE      CUDA GPU
           |                 |
           v                 v
-      CPU OUTPUT        GPU OUTPUT
+      CPU OUTPUT         GPU OUTPUT
           |                 |
           +--------+--------+
                    |
                    v
-           COMPARE OUTPUTS
+            COMPARE OUTPUTS
                    |
                    v
           CALCULATE MAX ERROR
                    |
                    v
-            VALIDATION CHECK
+          NUMERICAL VALIDATION
 ```
-
-### 12.3 Validation Results
-
-The benchmark output displayed:
-
-```text
-Maximum Output Error  -> 0.000000
-Softmax Row-Sum Error -> 0.000000
-```
-
-These values are rounded to six decimal places.
-
-This indicates that the errors were below the displayed precision. It does not necessarily mean that the underlying floating-point errors were mathematically exactly zero.
-
-The implementations passed the project's numerical validation checks.
 
 ---
 
-## 13. Checkpoint 5 - Performance Benchmarking
-
-The fifth checkpoint evaluates the execution performance of shared-memory and warp-level implementations.
-
-Three different matrix sizes were tested:
-
-```text
-1024 × 256
-2048 × 1024
-4096 × 4096
-```
-
-Each configuration was executed five times.
-
-The average execution time was calculated for:
-
-- Softmax Basic
-- Softmax Warp
-- LayerNorm Basic
-- LayerNorm Warp
-
-The benchmark results were stored in:
-
-```text
-results/performance.csv
-```
-
-The benchmark was executed on the NVIDIA GeForce RTX 5060 Ti GPU.
-
-### 13.1 Benchmarking Parameters
-
-| Parameter | Value |
-|---|---|
-| Number of matrix sizes | 3 |
-| Repetitions per matrix | 5 |
-| Total benchmark runs | 15 |
-| GPU | NVIDIA GeForce RTX 5060 Ti |
-| Output format | CSV |
-| Performance metric | Average execution time |
-
----
-
-## 14. Literature Survey
-
-The literature survey covers five research papers related to LayerNorm, Softmax optimization, memory-efficient GPU computation, and hardware acceleration.
+## 15. Literature Survey
 
 ### Paper 1 - Layer Normalization (2016)
 
-**Authors:** Jimmy Lei Ba, Jamie Ryan Kiros, Geoffrey E. Hinton
+**Authors:** Jimmy Lei Ba, Jamie Ryan Kiros, Geoffrey E. Hinton.
 
-This paper introduces Layer Normalization, which computes normalization statistics across the features of an individual training example.
-
-**Contribution to the project:** Provides the mathematical foundation and working principles of LayerNorm.
+Introduces Layer Normalization and provides the mathematical foundation for the LayerNorm operation.
 
 ### Paper 2 - Online Normalizer Calculation for Softmax (2018)
 
-**Authors:** Maxim Milakov, Natalia Gimelshein
+**Authors:** Maxim Milakov and Natalia Gimelshein.
 
-This paper introduces an online method for calculating normalization statistics using running maximum and normalization values.
-
-**Contribution to the project:** Provides background on efficient Softmax calculations and parallel normalization.
+Introduces an online method for calculating Softmax normalization statistics using a running maximum and normalization value.
 
 ### Paper 3 - Hardware-Oriented Algorithms for Softmax and Layer Normalization of Large Language Models (2024)
 
-**Authors:** Wenjie Li, Dongxu Lyu, Gang Wang, Aokun Hu, Ningyi Xu, Guanghui He
-
-This research investigates hardware-oriented approaches to improving Softmax and LayerNorm operations for large language models.
-
-**Contribution to the project:** Demonstrates the importance of efficient implementations of Softmax and LayerNorm on hardware.
+Provides background on hardware-efficient implementations of Softmax and LayerNorm.
 
 ### Paper 4 - FlashAttention: Fast and Memory-Efficient Exact Attention with IO-Awareness (2022)
 
-**Authors:** Tri Dao, Daniel Y. Fu, Stefano Ermon, Atri Rudra, Christopher Ré
+**Authors:** Tri Dao, Daniel Y. Fu, Stefano Ermon, Atri Rudra, Christopher Ré.
 
-This paper introduces an IO-aware attention algorithm using tiling and memory-hierarchy optimization. It also uses online Softmax calculations.
-
-**Contribution to the project:** Explains the importance of memory hierarchy, tiling, and online Softmax in GPU performance.
+Explains online Softmax calculations, tiling, and memory-hierarchy optimization.
 
 ### Paper 5 - Hardware Accelerator for Approximation-Based Softmax and Layer Normalization in Transformers (2025)
 
-**Authors:** Raehyeong Kim, Dayoung Lee, Jinyeol Kim, Joungmin Park, Seung Eun Lee
+Provides background on hardware acceleration and numerical accuracy.
 
-This paper explores hardware acceleration for Softmax and LayerNorm using approximation-based methods.
-
-**Contribution to the project:** Demonstrates hardware acceleration while considering numerical accuracy.
+*Verify the bibliographic details and authors of Papers 3 and 5 against the original publications before submission.*
 
 ---
 
-## 15. Research Gap and Project Contribution
+## 16. Research Gap and Project Contribution
 
-The reviewed research provides the theoretical and technical foundation for developing CUDA-based reduction implementations.
+Existing research explores online Softmax, numerically stable normalization algorithms, hardware-oriented implementations, and efficient GPU computation.
 
-### 15.1 Research and Project Connection
+Softmax requires:
 
-| Research Paper | Connection to Our Project |
+\[
+(m,d)
+\]
+
+LayerNorm requires:
+
+\[
+(n,\mu,M2)
+\]
+
+The project focuses on implementing both state-combination approaches within a reusable CUDA reduction framework.
+
+The project contribution includes:
+
+- Implementing Softmax and LayerNorm using CUDA.
+- Using separate partial states for the two operations.
+- Studying warp-level reduction and shared-memory state combination.
+- Evaluating numerical accuracy under different input distributions.
+- Comparing standard variance calculation with Welford's formulation.
+- Validating results using CPU double-precision references.
+- Developing a unified CUDA execution framework.
+
+The project does not claim to invent online Softmax, Welford's algorithm, or warp-level reduction.
+
+---
+
+## 17. Mathematical Examples
+
+### 17.1 Softmax Example
+
+Input:
+
+\[
+x=[1,2,3,4]
+\]
+
+Maximum:
+
+\[
+m=4
+\]
+
+Shifted input:
+
+\[
+x'=[-3,-2,-1,0]
+\]
+
+Exponentials:
+
+\[
+e=[0.049787,0.135335,0.367879,1]
+\]
+
+Exponential sum:
+
+\[
+d=1.553001
+\]
+
+Softmax output:
+
+\[
+y=[0.032059,0.087144,0.236883,0.643914]
+\]
+
+### 17.2 Online Softmax State Combination
+
+Divide the input into two groups:
+
+\[
+A=[1,2],\quad B=[3,4]
+\]
+
+Partial states:
+
+\[
+A=(2,1.367879)
+\]
+
+\[
+B=(4,1.367879)
+\]
+
+Combined state:
+
+\[
+m=4
+\]
+
+\[
+d=1.367879e^{-2}+1.367879
+\]
+
+\[
+d=1.553001
+\]
+
+### 17.3 LayerNorm Example
+
+Input:
+
+\[
+x=[1,2,3,4]
+\]
+
+Mean:
+
+\[
+\mu=2.5
+\]
+
+Squared deviations:
+
+\[
+[2.25,0.25,0.25,2.25]
+\]
+
+\[
+M2=5
+\]
+
+Variance:
+
+\[
+\sigma^2=\frac{5}{4}=1.25
+\]
+
+For \(\epsilon=10^{-5}\):
+
+\[
+y\approx[-1.3416,-0.4472,0.4472,1.3416]
+\]
+
+### 17.4 Welford State Combination
+
+Partial states:
+
+\[
+A=(2,1.5,0.5)
+\]
+
+\[
+B=(2,3.5,0.5)
+\]
+
+Combined state:
+
+\[
+n=4,\quad \mu=2.5,\quad M2=5
+\]
+
+Final variance:
+
+\[
+\sigma^2=1.25
+\]
+
+---
+
+## 18. System Modules
+
+### 18.1 Softmax Experiments
+
+| Module | Purpose |
 |---|---|
-| Layer Normalization (2016) | Provides the foundational LayerNorm operation. |
-| Online Normalizer Calculation (2018) | Establishes efficient Softmax and parallel normalization calculations. |
-| Hardware-Oriented Algorithms (2024) | Demonstrates the importance of efficient Softmax and LayerNorm hardware. |
-| FlashAttention (2022) | Shows the importance of memory hierarchy, tiling, and online Softmax in GPU performance. |
-| Hardware Accelerator (2025) | Demonstrates acceleration of both operations while considering numerical accuracy. |
-| **Our Project** | **Compares shared-memory and warp-level CUDA reductions using execution time and numerical accuracy.** |
+| `compare_softmax` | Softmax comparison and validation |
+| `parallel_softmax_combine` | Parallel Softmax state combination |
+| `unified_softmax_warp` | Warp-level Softmax reduction |
 
-### 15.2 Research Gap
+### 18.2 LayerNorm Experiments
 
-The reviewed papers explore normalization algorithms, memory optimization, and hardware acceleration.
+| Module | Purpose |
+|---|---|
+| `layernorm_stable` | Numerically stable LayerNorm |
+| `parallel_layernorm_output` | Parallel LayerNorm output |
+| `unified_warp_test` | Unified warp-level testing |
 
-Our project focuses on a specific experimental comparison:
+### 18.3 Numerical Stability Experiments
 
-- Shared-memory block reductions versus warp-level shuffle reductions.
-- Softmax and LayerNorm operations.
-- Multiple input matrix sizes.
-- GPU execution-time comparison.
-- Numerical accuracy validation against CPU reference implementations.
+| Module | Purpose |
+|---|---|
+| `compare_layernorm` | Standard and stable LayerNorm comparison |
+| `adaptive_layernorm` | Adaptive LayerNorm experiment |
+| `adaptive_layernorm_lowrisk` | Low-risk numerical strategy |
+| `input_analysis` | Input distribution analysis |
 
-The project provides a practical comparison of these CUDA reduction approaches on the same GPU architecture.
+### 18.4 State Combination Experiments
+
+| Module | Purpose |
+|---|---|
+| `parallel_welford` | Parallel Welford state combination |
+| `parallel_softmax_combine` | Softmax partial-state combination |
+| `test_unified_states` | Unified state validation |
+
+### 18.5 Unified Reduction Engine
+
+| Module | Purpose |
+|---|---|
+| `unified_both_outputs` | Unified Softmax and LayerNorm |
+| `unified_engine_32` | Templated warp engine |
+| `unified_engine_test` | Unified engine testing |
+
+### 18.6 Matrix and Block Reduction
+
+| Module | Purpose |
+|---|---|
+| `unified_matrix_output` | Matrix-based execution |
+| `unified_block_reduction` | CUDA block reduction |
+| `unified_complete_project` | Main unified CUDA program |
 
 ---
 
-## 16. Execution Steps
+## 19. System Requirements
 
-The following commands summarize the complete project execution.
+### Hardware Requirements
 
-### Step 1 - Navigate to Project Directory
+| Component | Requirement |
+|---|---|
+| GPU | NVIDIA GeForce RTX 5060 Ti |
+| VRAM | 16 GB |
+| Compute Capability | 12.0 |
+| Operating System | Windows 11 |
 
-Open Windows PowerShell:
+### Software Requirements
 
-```powershell
-cd "C:\Users\User\Downloads\Warp_Level_CUDA_Reductions_9"
+| Component | Version / Tool |
+|---|---|
+| CUDA Toolkit | 13.4 |
+| NVCC | 13.4.92 |
+| Programming Language | CUDA C++ |
+| Desktop GUI | Python / PySide6 |
+| Compiler Support | Visual Studio 2026 Build Tools |
+| Performance Measurement | CUDA Events |
+
+---
+
+## 20. Implementation
+
+The project implementation consists of the following stages:
+
+1. CPU double-precision reference implementation.
+2. CUDA maximum-shifted Softmax implementation.
+3. Online Softmax partial-state combination.
+4. Welford-based LayerNorm implementation.
+5. Warp-level and shared-memory reductions.
+6. Unified reduction engine.
+7. Numerical accuracy validation.
+8. CUDA-event performance measurement.
+9. Python/PySide6 desktop workbench.
+
+The main CUDA executable is:
+
+```text
+unified_complete_project
 ```
 
-### Step 2 - Verify CUDA Compiler
+---
 
-```powershell
+## 21. Execution Steps
+
+### Step 1 - Verify CUDA Installation
+
+```bash
 nvcc --version
 ```
 
-### Step 3 - Verify GPU
+### Step 2 - Verify NVIDIA GPU
 
-```powershell
+```bash
 nvidia-smi
 ```
 
-### Step 4 - Build the Project
+### Step 3 - Verify Python
 
-Execute the build script:
-
-```powershell
-powershell -ExecutionPolicy Bypass -File .\build.ps1
+```bash
+python --version
 ```
 
-### Step 5 - Run the Project
+### Step 4 - Verify PySide6
 
-Execute the benchmark script:
-
-```powershell
-powershell -ExecutionPolicy Bypass -File .\run.ps1
+```bash
+pip show PySide6
 ```
 
-The script compiles and executes the CUDA implementations and performs the benchmark runs.
+### Step 5 - Build CUDA Executables
 
-### Step 6 - View Performance Results
+Compile the CUDA experiment programs using the configured NVCC and Visual Studio build environment.
 
-After execution, the benchmark results are saved in:
+### Step 6 - Launch CUDA Numerical Stability Workbench
 
-```text
-results/performance.csv
-```
+Open the Python/PySide6 desktop application.
 
-### Step 7 - Generate Performance Graphs
+### Step 7 - Select an Experiment
 
-Use Python and Matplotlib to analyze the benchmark output:
+Select an experiment from the sidebar:
 
-```powershell
-python .\generate_graphs.py
-```
+- Main CUDA Execution
+- Softmax
+- LayerNorm
+- Numerical Stability
+- State Combination
+- Unified Engine
+- Matrix Execution
+- Accuracy & Performance
+- Source Files
 
-### Step 8 - Execute Evidence Script
+### Step 8 - Enter Input Values
 
-```powershell
-powershell -ExecutionPolicy Bypass -File .\run_evidence.ps1
-```
+Enter the required matrix dimensions and input values in the editable input grid.
 
-The generated results and screenshots can be used for project demonstration and documentation.
+### Step 9 - Execute CUDA Program
 
-### Complete Execution Summary
+Click the corresponding Run button.
 
-| Step | Command | Purpose |
-|---|---|---|
-| 1 | `cd "C:\Users\User\Downloads\Warp_Level_CUDA_Reductions_9"` | Navigate to project |
-| 2 | `nvcc --version` | Verify CUDA compiler |
-| 3 | `nvidia-smi` | Verify GPU |
-| 4 | `.\build.ps1` | Compile project |
-| 5 | `.\run.ps1` | Execute benchmarks |
-| 6 | View `results/performance.csv` | Check benchmark results |
-| 7 | `python .\generate_graphs.py` | Generate graphs |
-| 8 | `.\run_evidence.ps1` | Execute evidence script |
+The GUI launches the mapped compiled CUDA executable.
+
+### Step 10 - View Results
+
+The actual experiment output is displayed in the GUI output panel.
+
+### Step 11 - Validate Accuracy
+
+Compare the CUDA output against the CPU double-precision reference.
+
+### Step 12 - Evaluate Performance
+
+Inspect the CUDA-event execution-time measurements.
 
 ---
 
-## 17. Experimental Configuration
+## 22. Experimental Configuration
 
-The following configuration was used for the performance evaluation.
+### 22.1 Main Experimental Configuration
 
 | Parameter | Value |
 |---|---|
 | GPU | NVIDIA GeForce RTX 5060 Ti |
 | Compute Capability | 12.0 |
-| Programming Language | CUDA C++ |
-| Operations | Softmax and LayerNorm |
-| Reduction Methods | Shared Memory and Warp Shuffle |
-| Matrix Size 1 | 1024 × 256 |
-| Matrix Size 2 | 2048 × 1024 |
-| Matrix Size 3 | 4096 × 4096 |
-| Repetitions per Matrix | 5 |
-| Total Benchmark Runs | 15 |
-| Accuracy Reference | CPU Implementation |
-| Output File | `results/performance.csv` |
-| Visualization | Python and Matplotlib |
-
----
-
-## 18. Performance Observation Table
-
-The following table shows the average execution time obtained from five benchmark runs for each matrix size.
-
-**Execution Time (milliseconds)**
-
-| Matrix Size | Softmax Basic | Softmax Warp | LayerNorm Basic | LayerNorm Warp |
-|---|---:|---:|---:|---:|
-| 1024 × 256 | 0.015039 | 0.010215 | 0.015567 | 0.010535 |
-| 2048 × 1024 | 0.029547 | 0.020840 | 0.027079 | 0.018813 |
-| 4096 × 4096 | 0.349717 | 0.349584 | 0.352969 | 0.353274 |
-
-### 18.1 Softmax Comparison
-
-| Matrix Size | Shared-Memory (ms) | Warp-Level (ms) | Better Performance |
-|---|---:|---:|---|
-| 1024 × 256 | 0.015039 | 0.010215 | Warp-Level |
-| 2048 × 1024 | 0.029547 | 0.020840 | Warp-Level |
-| 4096 × 4096 | 0.349717 | 0.349584 | Warp-Level (marginally) |
-
-### 18.2 LayerNorm Comparison
-
-| Matrix Size | Shared-Memory (ms) | Warp-Level (ms) | Better Performance |
-|---|---:|---:|---|
-| 1024 × 256 | 0.015567 | 0.010535 | Warp-Level |
-| 2048 × 1024 | 0.027079 | 0.018813 | Warp-Level |
-| 4096 × 4096 | 0.352969 | 0.353274 | Shared-Memory (marginally) |
-
-### 18.3 Numerical Accuracy Results
-
-| Validation Metric | Displayed Result |
-|---|---:|
-| Maximum Output Error | 0.000000 |
-| Softmax Row-Sum Error | 0.000000 |
-
-The values are displayed up to six decimal places.
-
----
-
-## 19. Experimental Graphs
-
-The performance graphs illustrate the execution-time differences between shared-memory and warp-level reductions.
-
-### 19.1 Kernel Execution Timings
-
-This graph compares the execution times of the implemented CUDA kernels.
-
-![Kernel Timings](Screenshots/14_Kernal_Timings.png)
-
-### 19.2 LayerNorm Shared-Memory vs Warp-Level Reduction
-
-This graph compares the average execution time of shared-memory and warp-level LayerNorm implementations.
-
-![LayerNorm Comparison](Screenshots/15_LayerNorm_SharedMemory_vs_WarpLevel_Reduction.png.png)
-
-### 19.3 Reduction Performance Scaling
-
-This graph illustrates how execution time changes with increasing matrix dimensions.
-
-![Reduction Performance Scaling](Screenshots/16_Reduction_Performance_Scaling.png)
-
-### 19.4 Softmax Shared-Memory vs Warp-Level Reduction
-
-This graph compares the average execution time of shared-memory and warp-level Softmax implementations.
-
-![Softmax Comparison](Screenshots/17_Softmax_SharedMemory_vs_WarpLevel_Reduction.png)
-
-### 19.5 Warp Reduction Speedup
-
-This graph illustrates the performance improvement obtained using warp-level reduction techniques.
-
-![Warp Reduction Speedup](Screenshots/18_Wrap_Reduction_Speedup.png)
-
-### 19.6 Maximum Error Table
-
-This screenshot displays the numerical accuracy validation results.
-
-![Maximum Error Table](Screenshots/19_Max_error_table.png)
-
----
-
-## 20. Execution Screenshots
-
-The following screenshots provide evidence of implementation, benchmark execution, performance measurements, and numerical validation.
-
-### A. Benchmark Results
-
-#### 01. Results - 1024 × 256
-
-![Results 1024x256](Screenshots/01_Results_1024x256.png)
-
-#### 02. Results - 2048 × 1024
-
-![Results 2048x1024](Screenshots/02_Results_2048x1024.png)
-
-#### 03. Results - 4096 × 4096
-
-![Results 4096x4096](Screenshots/03_Results_4096x4096.png)
-
-#### 04. Performance CSV Output
-
-![Performance CSV](Screenshots/04_Performance_CSV_Output.png)
-
----
-
-### B. Individual Benchmark Runs
-
-#### Matrix 1024 × 256
-
-**Run 1**
-
-![1024x256 Run 1](Screenshots/05_Matrix_1024x256_Run1.png)
-
-**Run 2**
-
-![1024x256 Run 2](Screenshots/06_Matrix_1024x256_Run2.png)
-
-**Run 3**
-
-![1024x256 Run 3](Screenshots/07_Matrix_1024x256_Run3.png)
-
-#### Matrix 2048 × 1024
-
-**Run 1**
-
-![2048x1024 Run 1](Screenshots/08_Matrix_2048x1024_Run1.png)
-
-**Run 2**
-
-![2048x1024 Run 2](Screenshots/09_Matrix_2048x1024_Run2.png)
-
-**Run 3**
-
-![2048x1024 Run 3](Screenshots/10_Matrix_2048x1024_Run3.png)
-
-#### Matrix 4096 × 4096
-
-**Run 1**
-
-![4096x4096 Run 1](Screenshots/11_Matrix_4096x4096_Run1.png)
-
-**Run 2**
-
-![4096x4096 Run 2](Screenshots/12_Matrix_4096x4096_Run2.png)
-
-**Run 3**
-
-![4096x4096 Run 3](Screenshots/13_Matrix_4096x4096_Run3.png)
-
----
-
-### C. Performance Analysis Screenshots
-
-#### 14. Kernel Execution Timings
-
-![Kernel Timings](Screenshots/14_Kernal_Timings.png)
-
-#### 15. LayerNorm Comparison
-
-![LayerNorm Comparison](Screenshots/15_LayerNorm_SharedMemory_vs_WarpLevel_Reduction.png.png)
-
-#### 16. Reduction Performance Scaling
-
-![Reduction Scaling](Screenshots/16_Reduction_Performance_Scaling.png)
-
-#### 17. Softmax Comparison
-
-![Softmax Comparison](Screenshots/17_Softmax_SharedMemory_vs_WarpLevel_Reduction.png)
-
-#### 18. Warp Reduction Speedup
-
-![Warp Speedup](Screenshots/18_Wrap_Reduction_Speedup.png)
-
-#### 19. Maximum Error Table
-
-![Maximum Error](Screenshots/19_Max_error_table.png)
-
----
-
-### D. Command-Line Output Screenshots
-
-#### CLI Output - 100 × 256
-
-![CLI Output 100x256](Screenshots/20_CLI_Output_100x256.png)
-
-#### CLI Output - 100 × 150
-
-![CLI Output 100x150](Screenshots/21_CLI_Output_100x150.png)
-
----
-
-## 21. Observation and Comparison
-
-### 21.1 Overall Performance Comparison
-
-| Case | Correctness | Performance Observation |
-|---|---|---|
-| Softmax Basic | Validated | Shared-memory baseline |
-| Softmax Warp | Validated | Faster for all three tested sizes, marginally for the largest |
-| LayerNorm Basic | Validated | Shared-memory baseline |
-| LayerNorm Warp | Validated | Faster for smaller and medium matrices |
-| CPU Reference | Reference | Used for numerical validation |
-
-### 21.2 Important Observations
-
-1. Softmax and LayerNorm require multiple reduction operations.
-2. Shared memory allows threads within a block to exchange intermediate values.
-3. Warp-level shuffle instructions enable direct register-level communication within a warp.
-4. Warp-level Softmax achieved lower execution time for the smaller and medium-sized matrices.
-5. Warp-level LayerNorm also achieved lower execution time for the smaller and medium-sized matrices.
-6. For the largest matrix, both implementations showed nearly identical performance.
-7. Shared-memory LayerNorm was marginally faster for the largest matrix.
-8. GPU outputs passed the project's numerical validation checks.
-9. Execution time increased as the matrix size increased.
-10. The best reduction technique depends on workload size and GPU execution characteristics.
-
-### 21.3 Performance Interpretation
-
-For smaller and medium-sized matrices, warp-level reductions demonstrated lower execution times than shared-memory reductions.
-
-For the largest matrix, the performance difference became negligible.
-
-This indicates that warp-level reductions can improve performance for suitable workloads, but they do not guarantee better execution time for every input size.
-
-The performance depends on factors such as memory access, thread communication, synchronization, and GPU architecture.
-
----
-
-## 22. Limitations
-
-The project has the following limitations:
-
-- The experiment uses one GPU configuration: NVIDIA GeForce RTX 5060 Ti.
-- Only three matrix dimensions were evaluated.
-- The performance comparison is limited to shared-memory and warp-level reduction implementations.
-- Execution times may vary due to GPU utilization and background processes.
-- Floating-point operations can introduce small numerical differences.
-- Warp-level shuffle communication is limited to threads participating in the same warp.
-- Performance results may differ across GPU architectures.
-- The experiment does not compare against all optimized libraries or production-level GPU kernels.
-
-The results represent the performance observed under the tested experimental configuration.
-
----
-
-## 23. Troubleshooting
-
-| Problem | Solution |
+| CUDA Toolkit | 13.4 |
+| GPU Input Precision | float32 |
+| CPU Reference Precision | double |
+| Warp Size | 32 |
+| Main Block Size | 256 |
+| Block Assignment | One block per row |
+| Reduction Method | Warp shuffle and shared-memory tree |
+| Timing Method | CUDA Events |
+
+### 22.2 Test Input Configurations
+
+| Experiment | Input Configuration |
 |---|---|
-| `nvcc: command not found` | Install the NVIDIA CUDA Toolkit and configure PATH. |
-| `nvidia-smi` not recognized | Verify NVIDIA GPU drivers and installation. |
-| CUDA compilation error | Verify CUDA source files and compiler configuration. |
-| Visual Studio compiler error | Verify Visual Studio Build Tools and C++ build components. |
-| Python not recognized | Install Python and configure PATH. |
-| Matplotlib import error | Install Matplotlib using `pip install matplotlib`. |
-| CSV file not generated | Verify benchmark execution and output directory. |
-| Graphs not generated | Run `python .\generate_graphs.py`. |
-| Unexpected execution time | Check GPU utilization and repeat the benchmark. |
-| Numerical validation failure | Verify reduction calculations and floating-point precision. |
+| Vector experiments | 8-element vectors |
+| Warp experiments | 32-element vectors |
+| Matrix experiments | 4 × 32 |
+| Block reduction | 4 × 128 |
+| Main GUI execution | 2 × 4 matrix |
+| User input | Editable matrix values |
 
 ---
 
-## 24. Final Workflow
+## 23. Results and Observations
 
-The following workflow summarizes the complete project.
+### 23.1 Main Unified Execution
+
+The GUI was used to enter a 2 × 4 input matrix containing values from 1 to 8.
+
+The main program displayed the input matrix, Softmax output, and LayerNorm output.
+
+The execution status showed:
 
 ```text
-       STUDY SOFTMAX AND LAYERNORM
-                    |
-                    v
-          REVIEW EXISTING RESEARCH
-                    |
-                    v
-          UNDERSTAND CUDA REDUCTIONS
-                    |
-                    v
-       IMPLEMENT SHARED-MEMORY KERNELS
-                    |
-                    v
-         IMPLEMENT WARP-LEVEL KERNELS
-                    |
-                    v
-             CREATE CPU REFERENCE
-                    |
-                    v
-          VALIDATE NUMERICAL ACCURACY
-                    |
-                    v
-              EXECUTE BENCHMARKS
-                    |
-                    v
-          COLLECT PERFORMANCE RESULTS
-                    |
-                    v
-          GENERATE PERFORMANCE GRAPHS
-                    |
-                    v
-            COMPARE AND ANALYZE
-                    |
-                    v
-             DOCUMENT RESULTS
+COMPLETED
+```
+
+### 23.2 Softmax Results
+
+For the input values from 1 to 8, the CUDA Softmax output was compared against the CPU reference.
+
+First output element:
+
+```text
+0.000576613
+```
+
+Reported absolute error:
+
+```text
+0.000000000
+```
+
+### 23.3 LayerNorm Results
+
+The parallel LayerNorm experiment reported:
+
+```text
+Mean     = 25.000000
+Variance = 125.000000
+```
+
+Normalized output:
+
+```text
+[-1.341641, -0.447214, 0.447214, 1.341641]
+```
+
+### 23.4 State Combination Results
+
+Softmax:
+
+```text
+Final Maximum = 8.000000
+Exponential Sum = 1.581446
+```
+
+LayerNorm:
+
+```text
+Count = 4
+Mean  = 25.000000
+M2    = 500.000000
+Variance = 125.000000
 ```
 
 ---
 
-## 25. Conclusion
+## 24. Numerical Accuracy Analysis
 
-This project successfully implements and compares two CUDA reduction techniques: **shared-memory block reductions and warp-level shuffle reductions** for Softmax and LayerNorm operations.
+### 24.1 Standard vs Stable LayerNorm
 
-The implementations were tested using three different matrix sizes on an NVIDIA GeForce RTX 5060 Ti GPU with compute capability 12.0.
+| Metric | Result |
+|---|---:|
+| CPU Reference Variance | 0.01498055 |
+| Standard LayerNorm Maximum Error | 61.67220924 |
+| Welford Stable Maximum Error | 0.00266562 |
 
-The experimental results showed that:
+The standard variance formulation produced a large numerical error for the tested input.
 
-- Warp-level Softmax achieved lower execution time for smaller and medium-sized matrices.
-- Warp-level LayerNorm also achieved lower execution time for smaller and medium-sized matrices.
-- Both approaches showed nearly identical performance for the largest matrix.
-- GPU outputs passed the project's numerical validation checks.
-- Warp-level shuffle operations can reduce communication overhead for suitable workloads.
-- The performance of reduction techniques depends on workload size and GPU execution characteristics.
+Welford's algorithm significantly reduced the error.
 
-Thus, the experiment demonstrates how CUDA shared-memory and warp-level shuffle techniques can be implemented and evaluated for reduction-based deep learning operations.
+### 24.2 Unified Block Reduction Results
 
-Overall, the project provides practical understanding of GPU parallelism, CUDA memory hierarchy, thread communication, synchronization, reduction operations, and performance optimization.
+For a 4 × 128 input matrix using four warps per block:
+
+| Metric | Maximum Error |
+|---|---:|
+| Softmax | 0.0000000109 |
+| LayerNorm | 0.0000001230 |
+
+Configuration:
+- Four warps per block.
+- One CUDA kernel launch.
+- Unified block reduction.
+
+### 24.3 Unified Matrix Output Results
+
+For a 4 × 32 input matrix:
+
+| Metric | Maximum Error |
+|---|---:|
+| Softmax | 0.0000000109 |
+| LayerNorm | 0.0000000624 |
+
+Configuration:
+- 4 × 32 input matrix.
+- One CUDA kernel launch.
+- Unified matrix execution.
+
+These results demonstrate that the unified CUDA implementation produced outputs close to the CPU double-precision reference.
 
 ---
 
-## 26. References
+## 25. Performance Analysis
+
+The project evaluates CUDA execution behavior using CUDA-event timing.
+
+The performance evaluation focuses on:
+
+1. Thread distribution across input elements.
+2. Warp-level communication.
+3. Shared-memory state combination.
+4. Reduction overhead.
+5. Kernel execution behavior.
+6. Numerical accuracy.
+
+The presentation does not provide final measured timing values for all experiments. Therefore, no numerical speedup or performance improvement is claimed here.
+
+Performance should be evaluated using actual CUDA-event measurements and the corresponding experiment output.
+
+---
+
+## 26. Results Screenshots
+
+This section contains screenshots documenting CUDA execution, matrix experiments, performance measurements, reduction comparisons, numerical accuracy, and command-line output.
+
+**Screenshot folder:** `results/screenshots/`
+
+Place the 21 image files in this folder. The Markdown image links below assume this folder structure.
+
+### 26.1 Main Experimental Results
+
+**Results - 1024 × 256**
+
+![Results 1024x256](results/screenshots/01_Results_1024x256.png)
+
+**Results - 2048 × 1024**
+
+![Results 2048x1024](results/screenshots/02_Results_2048x1024.png)
+
+**Results - 4096 × 4096**
+
+![Results 4096x4096](results/screenshots/03_Results_4096x4096.png)
+
+### 26.2 Performance CSV Output
+
+The screenshot below shows the performance CSV output generated by the experiments.
+
+![Performance CSV Output](results/screenshots/04_Performance_CSV_Output.png)
+
+### 26.3 Matrix Execution - 1024 × 256
+
+**Run 1**
+
+![Matrix 1024x256 Run 1](results/screenshots/05_Matrix_1024x256_Run1.png)
+
+**Run 2**
+
+![Matrix 1024x256 Run 2](results/screenshots/06_Matrix_1024x256_Run2.png)
+
+**Run 3**
+
+![Matrix 1024x256 Run 3](results/screenshots/07_Matrix_1024x256_Run3.png)
+
+### 26.4 Matrix Execution - 2048 × 1024
+
+**Run 1**
+
+![Matrix 2048x1024 Run 1](results/screenshots/08_Matrix_2048x1024_Run1.png)
+
+**Run 2**
+
+![Matrix 2048x1024 Run 2](results/screenshots/09_Matrix_2048x1024_Run2.png)
+
+**Run 3**
+
+![Matrix 2048x1024 Run 3](results/screenshots/10_Matrix_2048x1024_Run3.png)
+
+### 26.5 Matrix Execution - 4096 × 4096
+
+**Run 1**
+
+![Matrix 4096x4096 Run 1](results/screenshots/11_Matrix_4096x4096_Run1.png)
+
+**Run 2**
+
+![Matrix 4096x4096 Run 2](results/screenshots/12_Matrix_4096x4096_Run2.png)
+
+**Run 3**
+
+![Matrix 4096x4096 Run 3](results/screenshots/13_Matrix_4096x4096_Run3.png)
+
+### 26.6 Kernel Timings
+
+This screenshot presents the kernel timing measurements from the CUDA experiments.
+
+![Kernel Timings](results/screenshots/14_Kernal_Timings.png)
+
+### 26.7 LayerNorm Shared-Memory vs Warp-Level Reduction
+
+This experiment compares the LayerNorm reduction approaches.
+
+![LayerNorm Shared Memory vs Warp-Level Reduction](results/screenshots/15_LayerNorm_SharedMemory_vs_WarpLevel_Reduction.png.png)
+
+### 26.8 Reduction Performance Scaling
+
+This screenshot illustrates the performance scaling measurements for the reduction experiments.
+
+![Reduction Performance Scaling](results/screenshots/16_Reduction_Performance_Scaling.png)
+
+### 26.9 Softmax Shared-Memory vs Warp-Level Reduction
+
+This experiment compares the Softmax reduction approaches.
+
+![Softmax Shared Memory vs Warp-Level Reduction](results/screenshots/17_Softmax_SharedMemory_vs_WarpLevel_Reduction.png)
+
+### 26.10 Warp Reduction Speedup
+
+This screenshot presents the measured warp-reduction speedup results.
+
+![Warp Reduction Speedup](results/screenshots/18_Wrap_Reduction_Speedup.png)
+
+### 26.11 Maximum Error Table
+
+The following screenshot presents the numerical error comparison.
+
+![Maximum Error Table](results/screenshots/19_Max_error_table.png)
+
+### 26.12 Command-Line Execution Results
+
+**CLI Output - 100 × 256**
+
+![CLI Output 100x256](results/screenshots/20_CLI_Output_100x256.png)
+
+**CLI Output - 100 × 150**
+
+![CLI Output 100x150](results/screenshots/21_CLI_Output_100x150.png)
+
+---
+
+## 27. CUDA Numerical Stability Workbench
+
+The project includes a desktop application developed using Python and PySide6.
+
+The workbench provides an interface for selecting and executing different CUDA experiments.
+
+### 27.1 GUI Features
+
+- Sidebar-based experiment navigation.
+- Editable matrix input grid.
+- Separate experiment execution buttons.
+- Compiled CUDA executable integration.
+- Actual experiment output display.
+- Accuracy and performance inspection.
+- Source-file access section.
+
+### 27.2 GUI Architecture
+
+```text
+              USER
+               |
+               v
+       PYTHON / PYSIDE6 GUI
+               |
+               v
+       SELECT EXPERIMENT
+               |
+               v
+      MAPPED CUDA EXECUTABLE
+               |
+               v
+          GPU EXECUTION
+               |
+               v
+       ACTUAL EXPERIMENT OUTPUT
+               |
+               v
+       DISPLAY RESULTS IN GUI
+```
+
+### 27.3 Important Design Point
+
+The Python/PySide6 application is only the desktop frontend.
+
+The actual numerical calculations and GPU execution are performed by the compiled CUDA executables.
+
+Each experiment is mapped to its corresponding executable and launched using Python subprocess execution.
+
+---
+
+## 28. Limitations
+
+- The experiment is evaluated using one GPU configuration.
+- GPU input calculations use float32 precision.
+- CPU reference calculations use double precision.
+- Tested matrix configurations are limited to the selected experiment sizes.
+- Execution time can vary depending on GPU utilization and system activity.
+- Floating-point arithmetic can introduce small numerical differences.
+- Warp-level communication is restricted to participating lanes within a warp.
+- Block-level state combination requires appropriate synchronization.
+- The project does not compare against every production-level optimized CUDA library.
+- Final execution-time measurements should be documented from actual experiment output.
+
+---
+
+## 29. Troubleshooting
+
+| Problem | Solution |
+|---|---|
+| `nvcc` not recognized | Verify CUDA Toolkit installation and PATH configuration |
+| `nvidia-smi` not recognized | Verify NVIDIA GPU driver installation |
+| CUDA compilation error | Check CUDA source code and compiler configuration |
+| Visual Studio compiler error | Verify C++ build tools |
+| PySide6 import error | Install PySide6 using pip |
+| GUI does not launch | Check Python environment and GUI dependencies |
+| CUDA executable not found | Verify executable path and build output |
+| Invalid matrix input | Enter valid finite numerical values |
+| Numerical validation failure | Check state-combination and reduction calculations |
+| Unexpected execution time | Check GPU utilization and repeat measurements |
+| Screenshot not displayed | Check filename, extension, and relative image path |
+
+---
+
+## 30. Conclusion
+
+This project implements and evaluates numerically stable CUDA algorithms for Softmax and LayerNorm.
+
+Maximum-shifted and online Softmax formulations were implemented using the partial state `(m, d)`.
+
+LayerNorm was implemented using Welford's online mean and variance formulation with the partial state `(n, μ, M2)`.
+
+Warp-level shuffle operations and shared-memory tree reduction were studied for combining partial results across CUDA threads.
+
+A unified CUDA reduction-oriented framework was developed using one block per row, 256 threads per block, and operation-specific state-combination functions.
+
+The experimental results demonstrated that:
+
+- Maximum-shifted Softmax prevents exponential overflow for large input values.
+- Online Softmax supports stable partial-state combination.
+- Welford's algorithm significantly reduced numerical error compared with the standard variance formulation in the tested experiment.
+- Warp-level reduction enables register-level communication between participating threads.
+- Shared-memory tree reduction supports block-level state combination.
+- CUDA outputs were validated against CPU double-precision reference calculations.
+- The desktop workbench provides an interface for executing and inspecting individual experiments.
+
+Overall, the project provides practical understanding of CUDA programming, numerical stability, GPU parallelism, warp-level communication, reduction algorithms, floating-point precision, and performance evaluation.
+
+---
+
+## 31. References
 
 1. Jimmy Lei Ba, Jamie Ryan Kiros, Geoffrey E. Hinton, **Layer Normalization**, 2016.
-2. Maxim Milakov and Natalia Gimelshein, **Online Normalizer Calculation for Softmax**, 2018.
-3. Tri Dao et al., **FlashAttention: Fast and Memory-Efficient Exact Attention with IO-Awareness**, 2022.
-4. Wenjie Li et al., **Hardware-Oriented Algorithms for Softmax and Layer Normalization of Large Language Models**, 2024.
-5. Raehyeong Kim et al., **Hardware Accelerator for Approximation-Based Softmax and Layer Normalization in Transformers**, 2025.
+2. Maxim Milakov and Natalia Gimelshein, **Online Normalizer Calculation for Softmax**, arXiv:1805.02867, 2018.
+3. Tri Dao, Daniel Y. Fu, Stefano Ermon, Atri Rudra, Christopher Ré, **FlashAttention: Fast and Memory-Efficient Exact Attention with IO-Awareness**, 2022.
+4. Wenjie Li, Dongxu Lyu, Gang Wang, Aokun Hu, Ningyi Xu, Guanghui He, **Hardware-Oriented Algorithms for Softmax and Layer Normalization of Large Language Models**, 2024.
+5. Raehyeong Kim, Dayoung Lee, Jinyeol Kim, Joungmin Park, Seung Eun Lee, **Hardware Accelerator for Approximation-Based Softmax and Layer Normalization in Transformers**, 2025.
 6. NVIDIA, **CUDA C++ Programming Guide**.
 7. NVIDIA, **CUDA C++ Best Practices Guide**.
 
+*Verify the bibliographic details of the research papers against their original publications before final submission.*
+
 ---
 
-## 27. Authors
+## 32. Authors
 
-1. **Monika M. Bhandari**
-2. **Krupa Akki**
-3. **Srujana V. B.**
-4. **Srujana Patil**
+**Presented By:**
+
+Krupa A
+Monika
+Srujana P
+Srujana B
+
+**Under the Guidance of:**
+
+Srushti Ma'am
 
 **Course:** Parallel and Distributed Computing
 
-**Project Title:** Warp-Level CUDA Reductions for Softmax and LayerNorm
+**Project Title:** Input-Distribution-Aware Numerical Stability Optimization for CUDA Softmax and LayerNorm
 
 **Application Domain:** GPU Computing and Deep Learning
 
 **Institution:** K.L.E. Technological University, Hubli
 
----
+**Technologies Used:** CUDA C++, C++, NVIDIA CUDA Toolkit, Python, PySide6, Visual Studio Build Tools.
 
-**Project Repository:** `CC-CourseProject-1`
+**Hardware:** NVIDIA GeForce RTX 5060 Ti (16 GB VRAM).
 
-**Technologies:** C++, CUDA C++, NVIDIA CUDA, Python, Matplotlib
-
----
+**Project Type:** Parallel and Distributed Computing Course Project.
