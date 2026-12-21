@@ -1,6 +1,6 @@
-# ☸️ CC Experiment 04 - Kubernetes Resource Allocation, Scheduling & Load Balancing
+# CC Experiment 04 - Kubernetes Resource Allocation, Scheduling & Load Balancing
 
-## 📑 Table of Contents
+## Table of Contents
 
 1. [Problem Statement](#1-problem-statement)
 2. [Aim](#2-aim)
